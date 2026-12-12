@@ -6,9 +6,57 @@
 @source not '../../storage';
 @source not '../../target';
 
+:root {
+    --ll-canvas: #f8f8f6;
+    --ll-surface: #ffffff;
+    --ll-muted: #f1f1ef;
+    --ll-text: #171717;
+    --ll-text-secondary: #555550;
+    --ll-border: #dededa;
+    --ll-outline: #777772;
+    --ll-primary: #1b1b1b;
+    --ll-primary-fg: #ffffff;
+    --ll-focus: #4a6175;
+    --ll-success: #27623f;
+    --ll-error: #a12c2c;
+    --ll-warning: #77540a;
+
+    --ll-editor-canvas: #151515;
+    --ll-editor-surface: #1c1c1c;
+    --ll-editor-muted: #252525;
+    --ll-editor-text: #f4f4f3;
+    --ll-editor-secondary: #b5b5b0;
+    --ll-editor-border: #383838;
+    --ll-editor-focus: #a8c0d3;
+    --ll-editor-success: #9bcba9;
+    --ll-editor-error: #f3a3a3;
+    --ll-editor-warning: #e7c779;
+}
+
 @theme {
-    --font-sans:
-        'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
-        'Segoe UI Symbol', 'Noto Color Emoji';
-    --font-serif: 'Instrument Serif', ui-serif, Georgia, serif;
+    --font-sans: 'Geist', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-mono: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+@layer base {
+    html {
+        font-family: var(--font-sans);
+        color: var(--ll-text);
+        background-color: var(--ll-canvas);
+    }
+
+    :focus-visible {
+        outline: 2px solid var(--ll-focus);
+        outline-offset: 2px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+            animation-duration: 0.01ms !important;
+            transition-duration: 0.01ms !important;
+            scroll-behavior: auto !important;
+        }
+    }
 }

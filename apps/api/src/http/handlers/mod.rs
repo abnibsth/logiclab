@@ -1,1 +1,11 @@
+pub mod admin;
+pub mod auth;
+pub mod challenges;
+pub mod onboarding;
+pub mod progress;
+pub mod review;
+pub mod roadmap;
+pub mod settings;
+pub mod today;
 pub mod welcome;
+pub mod workspace_actions;

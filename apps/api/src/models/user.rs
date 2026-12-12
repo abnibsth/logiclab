@@ -14,8 +14,27 @@ pub struct User {
     pub password: PasswordHash,
     #[serde(skip)]
     pub remember_token: Option<RememberToken>,
+    #[default]
+    pub role: String,
+    #[default]
+    pub locale: String,
+    #[default]
+    pub timezone: String,
+    pub target_role: Option<String>,
+    #[default]
+    pub preferred_language: String,
+    #[default]
+    pub daily_budget_minutes: i32,
+    pub experience_level: Option<String>,
+    pub onboarding_completed_at: Option<Timestamp>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
+}
+
+impl User {
+    pub fn is_admin(&self) -> bool {
+        self.role == "admin"
+    }
 }
 
 #[factory(User)]
@@ -33,5 +52,9 @@ impl UserFactory {
 
     pub fn unverified(self) -> Self {
         self.state(|user, _| user.email_verified_at(None::<Timestamp>))
+    }
+
+    pub fn admin(self) -> Self {
+        self.state(|user, _| user.role("admin"))
     }
 }
