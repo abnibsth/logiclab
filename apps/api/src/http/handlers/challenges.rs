@@ -9,6 +9,7 @@ use crate::models::{
     Challenge, ChallengeTopic, ChallengeVersion, Draft, LanguageTemplate, LearningEvent, Note,
     ReviewItem, Submission, TestCase, Topic, User, UserChallengeProgress,
 };
+use crate::services::assessment::is_version_locked_by_active_assessment;
 
 #[laravel::query]
 pub struct ChallengeFilters {
@@ -345,18 +346,28 @@ pub async fn show(
         .as_ref()
         .is_some_and(|p| p.first_accepted_at.is_some());
 
-    let all_hints = version.hint_levels.as_array().cloned().unwrap_or_default();
-    let total_hints = all_hints.len();
-    let unlocked_hints: Vec<Value> = all_hints
-        .into_iter()
-        .filter(|hint| {
-            hint.get("level")
-                .and_then(Value::as_u64)
-                .is_some_and(|level| unlocked_levels.contains(&level))
-        })
-        .collect();
+    let locked_by_assessment = is_version_locked_by_active_assessment(user.id, version.id).await?;
 
-    let visible_editorial = if is_solved || editorial_revealed_event {
+    let all_hints = version.hint_levels.as_array().cloned().unwrap_or_default();
+    let total_hints = if locked_by_assessment {
+        0
+    } else {
+        all_hints.len()
+    };
+    let unlocked_hints: Vec<Value> = if locked_by_assessment {
+        Vec::new()
+    } else {
+        all_hints
+            .into_iter()
+            .filter(|hint| {
+                hint.get("level")
+                    .and_then(Value::as_u64)
+                    .is_some_and(|level| unlocked_levels.contains(&level))
+            })
+            .collect()
+    };
+
+    let visible_editorial = if !locked_by_assessment && (is_solved || editorial_revealed_event) {
         version.editorial.clone()
     } else {
         None

@@ -1,4 +1,17 @@
 import { Form, Head, router } from '@inertiajs/react';
+import { useState } from 'react';
+
+interface DiagnosticOption {
+    value: string;
+    label: string;
+}
+
+interface DiagnosticItem {
+    id: string;
+    topic: string;
+    prompt: string;
+    options: DiagnosticOption[];
+}
 
 interface Props {
     initial: {
@@ -8,9 +21,12 @@ interface Props {
         experienceLevel: string;
         timezone: string;
     };
+    diagnosticItems: DiagnosticItem[];
 }
 
-export default function OnboardingShow({ initial }: Props) {
+export default function OnboardingShow({ initial, diagnosticItems }: Props) {
+    const [showDiagnostic, setShowDiagnostic] = useState(false);
+
     function handleSkip() {
         router.post('/onboarding/skip');
     }
@@ -20,14 +36,15 @@ export default function OnboardingShow({ initial }: Props) {
             <Head title="Rencana belajar — LogicLab" />
 
             <div className="min-h-screen bg-[var(--ll-canvas)] px-4 py-10 text-[var(--ll-text)]">
-                <main className="mx-auto w-full max-w-xl rounded-[10px] border border-[var(--ll-border)] bg-[var(--ll-surface)] p-6 md:p-8">
+                <main className="mx-auto w-full max-w-2xl rounded-[10px] border border-[var(--ll-border)] bg-[var(--ll-surface)] p-6 md:p-8">
                     <p className="text-[12px] text-[var(--ll-text-secondary)]">Langkah awal</p>
                     <h1 className="mt-1 text-[28px] leading-[1.2] font-semibold tracking-tight">
                         Atur fokus latihan kamu
                     </h1>
                     <p className="mt-2 text-[14px] text-[var(--ll-text-secondary)]">
-                        Pengaturan ini menentukan rekomendasi soal harian dan jadwal review. Kamu bisa
-                        mengubahnya kapan saja di Pengaturan.
+                        Pengaturan ini menentukan rekomendasi soal harian dan jadwal review. Kamu juga
+                        bisa mengambil diagnostik singkat 5 butir (opsional) atau langsung mulai jalur
+                        fondasi.
                     </p>
 
                     <Form action="/onboarding" method="post" className="mt-6 space-y-5">
@@ -126,6 +143,58 @@ export default function OnboardingShow({ initial }: Props) {
                                         <p className="mt-1 text-[12px] text-[var(--ll-error)]">
                                             {errors.timezone}
                                         </p>
+                                    )}
+                                </div>
+
+                                {/* Optional 5-item placement diagnostic */}
+                                <div className="border-t border-[var(--ll-border)] pt-5">
+                                    <div className="flex flex-wrap items-center justify-between gap-2">
+                                        <div>
+                                            <p className="text-[14px] font-semibold">
+                                                Diagnostik penempatan (opsional · 5 butir)
+                                            </p>
+                                            <p className="text-[12px] text-[var(--ll-text-secondary)]">
+                                                Mencakup logika dasar, string, array, hash map, dan debugging.
+                                            </p>
+                                        </div>
+                                        <button
+                                            type="button"
+                                            onClick={() => setShowDiagnostic((v) => !v)}
+                                            className="rounded-md border border-[var(--ll-outline)] px-3 py-1.5 text-[12px] font-medium hover:bg-[var(--ll-muted)]"
+                                        >
+                                            {showDiagnostic ? 'Sembunyikan diagnostik' : 'Ikuti diagnostik'}
+                                        </button>
+                                    </div>
+
+                                    {showDiagnostic && (
+                                        <div className="mt-4 space-y-4">
+                                            {diagnosticItems.map((item, idx) => (
+                                                <fieldset
+                                                    key={item.id}
+                                                    className="rounded-[8px] border border-[var(--ll-border)] bg-[var(--ll-canvas)] p-4"
+                                                >
+                                                    <legend className="text-[13px] font-medium">
+                                                        {idx + 1}. [{item.topic}] {item.prompt}
+                                                    </legend>
+                                                    <div className="mt-2.5 space-y-2">
+                                                        {item.options.map((opt) => (
+                                                            <label
+                                                                key={opt.value}
+                                                                className="flex items-start gap-2.5 text-[13px] text-[var(--ll-text)]"
+                                                            >
+                                                                <input
+                                                                    type="radio"
+                                                                    name={item.id}
+                                                                    value={opt.value}
+                                                                    className="mt-0.5"
+                                                                />
+                                                                <span>{opt.label}</span>
+                                                            </label>
+                                                        ))}
+                                                    </div>
+                                                </fieldset>
+                                            ))}
+                                        </div>
                                     )}
                                 </div>
 

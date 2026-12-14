@@ -1,4 +1,5 @@
 pub mod admin;
+pub mod assessments;
 pub mod auth;
 pub mod challenges;
 pub mod onboarding;

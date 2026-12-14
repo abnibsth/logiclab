@@ -1,7 +1,9 @@
+mod assessment;
 mod curriculum;
 mod learning;
 mod user;
 
+pub use assessment::{AssessmentAnswer, AssessmentPack, AssessmentPackItem, AssessmentSession};
 pub use curriculum::{
     Challenge, ChallengeTopic, ChallengeVersion, LanguageTemplate, ReferenceSolution, TestCase,
     Topic,

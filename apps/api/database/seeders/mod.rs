@@ -1,3 +1,4 @@
+mod challenges;
 mod curriculum;
 
 use laravel::db::seeder;

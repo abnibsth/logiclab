@@ -2,8 +2,8 @@ use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    admin, auth, challenges, onboarding, progress, review, roadmap, settings, today, welcome,
-    workspace_actions,
+    admin, assessments, auth, challenges, onboarding, progress, review, roadmap, settings, today,
+    welcome, workspace_actions,
 };
 use crate::http::middleware::require_admin;
 
@@ -28,6 +28,10 @@ pub fn routes(route: &mut Router) {
         route.get("/app/challenges", challenges::index);
         route.get("/app/challenges/{slug}", challenges::show);
         route.get("/app/roadmap", roadmap::index);
+        route.get("/app/assessments", assessments::index);
+        route.post("/app/assessments/{pack_id}/sessions", assessments::start_session);
+        route.get("/app/assessments/{session_id}", assessments::show_session);
+        route.get("/app/results/{session_id}", assessments::show_results);
         route.get("/app/review", review::index);
         route.get("/app/progress", progress::index);
         route.get("/app/settings", settings::show);
@@ -50,6 +54,20 @@ pub fn routes(route: &mut Router) {
             workspace_actions::reveal_editorial,
         );
         route.put("/app/api/notes/{version_id}", workspace_actions::save_note);
+
+        // Assessment session JSON endpoints
+        route.put(
+            "/app/api/assessments/{session_id}/answers/{version_id}",
+            assessments::save_answer,
+        );
+        route.post(
+            "/app/api/assessments/{session_id}/submit/{version_id}",
+            assessments::submit_answer,
+        );
+        route.post(
+            "/app/api/assessments/{session_id}/finish",
+            assessments::finish_session,
+        );
     });
 
     route
@@ -59,6 +77,8 @@ pub fn routes(route: &mut Router) {
             route.get("/challenges", admin::index);
             route.post("/challenges", admin::store);
             route.post("/versions/{version_id}/publish", admin::publish);
+            route.get("/executions", admin::executions);
+            route.post("/executions/{id}/retry", admin::retry_execution);
         });
 
     route.fallback(async || laravel::abort(404));

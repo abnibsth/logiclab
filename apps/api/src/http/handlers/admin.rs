@@ -7,9 +7,11 @@ use laravel::validation::invalid;
 use serde::Serialize;
 use serde_json::json;
 
+use crate::config::services::Judge0;
+use crate::jobs::ExecuteSubmission;
 use crate::models::{
     AuditLog, Challenge, ChallengeTopic, ChallengeVersion, LanguageTemplate, ReferenceSolution,
-    TestCase, Topic, User,
+    Submission, TestCase, Topic, User,
 };
 
 #[laravel::input]
@@ -306,4 +308,124 @@ pub async fn publish(
     .await?;
 
     Ok(Redirect::back().with("status", "Versi soal berhasil dipublikasikan."))
+}
+
+#[derive(Serialize)]
+struct AdminExecutionRow {
+    id: u64,
+    challenge_title: String,
+    user_email: String,
+    mode: String,
+    status: String,
+    passed_count: i32,
+    total_count: i32,
+    runtime_ms: Option<i32>,
+    error_message: Option<String>,
+    created_label: String,
+    retryable: bool,
+}
+
+pub async fn executions(Authenticated(_user): Authenticated<User>) -> laravel::Result<Page> {
+    let recent = Submission::query()
+        .order_by(Submission::created_at.desc())
+        .limit(50)
+        .get()
+        .await?;
+
+    let versions = ChallengeVersion::all().await?;
+    let title_by_version: HashMap<u64, String> =
+        versions.into_iter().map(|v| (v.id, v.title)).collect();
+
+    let users = User::all().await?;
+    let email_by_user: HashMap<u64, String> = users.into_iter().map(|u| (u.id, u.email)).collect();
+
+    let queued_count = Submission::query()
+        .filter(Submission::status.is_in(["queued", "running"]))
+        .count()
+        .await?;
+    let infra_failed_count = Submission::query()
+        .filter(Submission::status.is_in(["service_unavailable", "system_error"]))
+        .count()
+        .await?;
+    let total_count = Submission::query().count().await?;
+
+    let rows: Vec<AdminExecutionRow> = recent
+        .into_iter()
+        .map(|s| {
+            let retryable = matches!(s.status.as_str(), "service_unavailable" | "system_error");
+            AdminExecutionRow {
+                id: s.id,
+                challenge_title: title_by_version
+                    .get(&s.challenge_version_id)
+                    .cloned()
+                    .unwrap_or_else(|| format!("Versi #{}", s.challenge_version_id)),
+                user_email: email_by_user
+                    .get(&s.user_id)
+                    .cloned()
+                    .unwrap_or_else(|| format!("User #{}", s.user_id)),
+                mode: s.mode,
+                status: s.status,
+                passed_count: s.passed_count,
+                total_count: s.total_count,
+                runtime_ms: s.runtime_ms,
+                error_message: s.error_message,
+                created_label: s.created_at.compact_for_humans(),
+                retryable,
+            }
+        })
+        .collect();
+
+    let judge0_configured = laravel::config().section::<Judge0>().is_configured();
+
+    Ok(inertia::render(
+        "Admin/Executions",
+        props! {
+            executions => rows,
+            health => json!({
+                "judge0Configured": judge0_configured,
+                "queuedOrRunning": queued_count,
+                "infraFailures": infra_failed_count,
+                "totalExecutions": total_count,
+            }),
+        },
+    ))
+}
+
+pub async fn retry_execution(
+    Authenticated(user): Authenticated<User>,
+    Params(id): Params<u64>,
+) -> laravel::Result<Redirect> {
+    let mut submission = Submission::find_or_fail(id).await?;
+
+    if !matches!(
+        submission.status.as_str(),
+        "service_unavailable" | "system_error"
+    ) {
+        invalid!(retry => "Hanya eksekusi yang gagal karena gangguan layanan yang dapat diulang.");
+    }
+
+    update!(submission {
+        status: "queued",
+        error_message: None::<String>,
+        completed_at: None::<laravel::time::Timestamp>,
+    })
+    .await?;
+
+    ExecuteSubmission {
+        submission_id: submission.id,
+    }
+    .dispatch()
+    .await?;
+
+    create!(AuditLog {
+        admin_id: Some(user.id),
+        action: "execution.retried",
+        target_type: "submission",
+        target_id: submission.id.to_string(),
+        metadata: json!({}),
+        created_at: laravel::now(),
+    })
+    .await?;
+
+    Ok(Redirect::back().with("status", "Eksekusi dimasukkan kembali ke antrean."))
 }

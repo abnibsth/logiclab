@@ -5,6 +5,7 @@ use serde_json::{Value, json};
 
 use crate::jobs::ExecuteSubmission;
 use crate::models::{CaseResult, ChallengeVersion, Draft, LearningEvent, Note, Submission, User};
+use crate::services::assessment::is_version_locked_by_active_assessment;
 
 #[laravel::input]
 #[validate(authenticated)]
@@ -279,6 +280,17 @@ pub async fn unlock_hint(
     Authenticated(user): Authenticated<User>,
     Params((version_id, level)): Params<(u64, u64)>,
 ) -> laravel::Result<Response> {
+    if is_version_locked_by_active_assessment(user.id, version_id).await? {
+        return Ok((
+            StatusCode::FORBIDDEN,
+            Json(json!({
+                "code": "assessment_restriction",
+                "message": "Hint tidak tersedia saat soal ini sedang aktif di sesi assessment.",
+            })),
+        )
+            .into_response());
+    }
+
     let version = ChallengeVersion::query()
         .filter(ChallengeVersion::id.eq(version_id) & ChallengeVersion::status.eq("published"))
         .first_or_fail()
@@ -341,7 +353,18 @@ pub async fn unlock_hint(
 pub async fn reveal_editorial(
     Authenticated(user): Authenticated<User>,
     Params(version_id): Params<u64>,
-) -> laravel::Result<Json<Value>> {
+) -> laravel::Result<Response> {
+    if is_version_locked_by_active_assessment(user.id, version_id).await? {
+        return Ok((
+            StatusCode::FORBIDDEN,
+            Json(json!({
+                "code": "assessment_restriction",
+                "message": "Editorial tidak tersedia saat soal ini sedang aktif di sesi assessment.",
+            })),
+        )
+            .into_response());
+    }
+
     let version = ChallengeVersion::query()
         .filter(ChallengeVersion::id.eq(version_id) & ChallengeVersion::status.eq("published"))
         .first_or_fail()
@@ -362,7 +385,8 @@ pub async fn reveal_editorial(
 
     Ok(Json(json!({
         "editorial": version.editorial,
-    })))
+    }))
+    .into_response())
 }
 
 pub async fn save_note(

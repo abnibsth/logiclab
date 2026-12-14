@@ -8,6 +8,7 @@ use crate::models::{
     CaseResult, ChallengeVersion, LearningEvent, ReviewItem, Submission, TestCase,
     UserChallengeProgress,
 };
+use crate::services::assessment::record_assessment_submission_score;
 use crate::services::grading::{
     MAX_SANITIZED_BYTES, build_javascript_harness, compare_json_values, extract_function_name,
     next_review_interval_days, parse_harness_output, sanitize_output,
@@ -276,7 +277,11 @@ impl ExecuteSubmission {
         .await?;
 
         if submission.mode == "submit" {
-            record_learning_progress(&submission, &version, final_status == "accepted").await?;
+            if submission.assessment_session_id.is_some() {
+                record_assessment_submission_score(&submission).await?;
+            } else {
+                record_learning_progress(&submission, &version, final_status == "accepted").await?;
+            }
         }
 
         Ok(())

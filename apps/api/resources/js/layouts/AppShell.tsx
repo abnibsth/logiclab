@@ -13,6 +13,7 @@ const NAV_ITEMS = [
     { href: '/app', label: 'Hari ini', key: 'today' },
     { href: '/app/challenges', label: 'Daftar soal', key: 'challenges' },
     { href: '/app/roadmap', label: 'Roadmap', key: 'roadmap' },
+    { href: '/app/assessments', label: 'Simulasi', key: 'assessments' },
     { href: '/app/review', label: 'Review', key: 'review' },
     { href: '/app/progress', label: 'Progres', key: 'progress' },
 ];
@@ -82,18 +83,32 @@ export function AppShell({ title, children, fullBleed = false }: AppShellProps) 
                     })}
 
                     {authUser?.role === 'admin' && (
-                        <Link
-                            href="/admin/challenges"
-                            title={collapsed ? 'Admin soal' : undefined}
-                            className={`mt-4 flex items-center gap-3 rounded-md border-t border-[var(--ll-border)] px-3 pt-3 pb-2 text-[14px] transition-colors duration-150 ${
-                                currentUrl.startsWith('/admin')
-                                    ? 'bg-[var(--ll-muted)] font-medium text-[var(--ll-text)]'
-                                    : 'text-[var(--ll-text-secondary)] hover:bg-[var(--ll-muted)]/60 hover:text-[var(--ll-text)]'
-                            }`}
-                        >
-                            <NavIcon kind="admin" />
-                            {!collapsed && <span className="truncate">Admin soal</span>}
-                        </Link>
+                        <div className="mt-4 space-y-1 border-t border-[var(--ll-border)] pt-3">
+                            <Link
+                                href="/admin/challenges"
+                                title={collapsed ? 'Admin soal' : undefined}
+                                className={`flex items-center gap-3 rounded-md px-3 py-2 text-[14px] transition-colors duration-150 ${
+                                    currentUrl.startsWith('/admin/challenges')
+                                        ? 'bg-[var(--ll-muted)] font-medium text-[var(--ll-text)]'
+                                        : 'text-[var(--ll-text-secondary)] hover:bg-[var(--ll-muted)]/60 hover:text-[var(--ll-text)]'
+                                }`}
+                            >
+                                <NavIcon kind="admin" />
+                                {!collapsed && <span className="truncate">Admin soal</span>}
+                            </Link>
+                            <Link
+                                href="/admin/executions"
+                                title={collapsed ? 'Admin eksekusi' : undefined}
+                                className={`flex items-center gap-3 rounded-md px-3 py-2 text-[14px] transition-colors duration-150 ${
+                                    currentUrl.startsWith('/admin/executions')
+                                        ? 'bg-[var(--ll-muted)] font-medium text-[var(--ll-text)]'
+                                        : 'text-[var(--ll-text-secondary)] hover:bg-[var(--ll-muted)]/60 hover:text-[var(--ll-text)]'
+                                }`}
+                            >
+                                <NavIcon kind="executions" />
+                                {!collapsed && <span className="truncate">Antrean runner</span>}
+                            </Link>
+                        </div>
                     )}
                 </nav>
 
@@ -182,13 +197,22 @@ export function AppShell({ title, children, fullBleed = false }: AppShellProps) 
                                 </Link>
                             ))}
                             {authUser?.role === 'admin' && (
-                                <Link
-                                    href="/admin/challenges"
-                                    onClick={() => setMobileMenuOpen(false)}
-                                    className="rounded-md px-3 py-2 text-[14px] text-[var(--ll-text-secondary)]"
-                                >
-                                    Admin soal
-                                </Link>
+                                <>
+                                    <Link
+                                        href="/admin/challenges"
+                                        onClick={() => setMobileMenuOpen(false)}
+                                        className="rounded-md px-3 py-2 text-[14px] text-[var(--ll-text-secondary)]"
+                                    >
+                                        Admin soal
+                                    </Link>
+                                    <Link
+                                        href="/admin/executions"
+                                        onClick={() => setMobileMenuOpen(false)}
+                                        className="rounded-md px-3 py-2 text-[14px] text-[var(--ll-text-secondary)]"
+                                    >
+                                        Antrean runner
+                                    </Link>
+                                </>
                             )}
                             <Link
                                 href="/app/settings"
@@ -273,6 +297,19 @@ function NavIcon({ kind }: { kind: string }) {
             return (
                 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true" className="shrink-0">
                     <path d="M3 12.5V8.5M8 12.5V5.5M13 12.5V3.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+                </svg>
+            );
+        case 'assessments':
+            return (
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true" className="shrink-0">
+                    <path d="M6 2.5H10M8 2.5V4.5M8 8.5L10 6.5" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" />
+                    <circle cx="8" cy="9" r="4.5" stroke="currentColor" strokeWidth="1.25" />
+                </svg>
+            );
+        case 'executions':
+            return (
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true" className="shrink-0">
+                    <path d="M2.5 4.5H13.5M2.5 8H10.5M2.5 11.5H7.5" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" />
                 </svg>
             );
         case 'admin':
