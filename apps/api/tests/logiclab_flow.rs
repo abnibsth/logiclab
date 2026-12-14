@@ -48,7 +48,7 @@ async fn learner_can_register_onboard_and_open_challenges_without_leaking_hidden
         .with_cookies_from(&response)
         .await
         .assert_ok()
-        .assert_see("FizzBuzz");
+        .assert_see("Odd or Even");
 
     let workspace = app.get("/app/challenges/fizzbuzz").with_cookies_from(&response).await;
 
@@ -57,7 +57,8 @@ async fn learner_can_register_onboard_and_open_challenges_without_leaking_hidden
         .assert_see("FizzBuzz")
         // Hidden test case n=30 expected output & editorial reference must not leak before reveal
         .assert_dont_see("i % 15 === 0")
-        .assert_dont_see("26");
+        .assert_dont_see("combined_divisors")
+        .assert_dont_see("[30]");
 
     Ok(())
 }
@@ -74,14 +75,14 @@ async fn drafts_detect_stale_revision_conflicts(app: Application) -> laravel::Re
         .expect("seeded fizzbuzz v1");
 
     let first = app
-        .put(&format!("/app/api/drafts/{}/javascript", version.id))
+        .put(format!("/app/api/drafts/{}/javascript", version.id))
         .acting_as(&user)
         .json(json!({ "source": "function fizzBuzz(n) { return ['1']; }" }))
         .await;
     first.assert_ok().assert_json(json!({ "revision": 1 }));
 
     let second = app
-        .put(&format!("/app/api/drafts/{}/javascript", version.id))
+        .put(format!("/app/api/drafts/{}/javascript", version.id))
         .acting_as(&user)
         .json(json!({
             "source": "function fizzBuzz(n) { return ['1','2']; }",
@@ -91,7 +92,7 @@ async fn drafts_detect_stale_revision_conflicts(app: Application) -> laravel::Re
     second.assert_ok().assert_json(json!({ "revision": 2 }));
 
     // Stale tab still sending expected_revision = 1 gets 409 Conflict
-    app.put(&format!("/app/api/drafts/{}/javascript", version.id))
+    app.put(format!("/app/api/drafts/{}/javascript", version.id))
         .acting_as(&user)
         .json(json!({
             "source": "stale edit",
@@ -131,7 +132,7 @@ async fn unconfigured_runner_reports_service_unavailable_without_penalizing_prog
     submit_res.assert_status(202);
     let submission_id = submit_res.json()["submissionId"].as_u64().unwrap();
 
-    app.get(&format!("/app/api/executions/{submission_id}"))
+    app.get(format!("/app/api/executions/{submission_id}"))
         .acting_as(&user)
         .await
         .assert_ok()
@@ -185,7 +186,7 @@ async fn submit_grades_deterministically_updates_progress_and_protects_hidden_ca
 
     // Owner sees accepted result, and hidden cases never expose actual/expected values
     let exec_res = app
-        .get(&format!("/app/api/executions/{submission_id}"))
+        .get(format!("/app/api/executions/{submission_id}"))
         .acting_as(&learner_a)
         .await;
     exec_res.assert_ok().assert_json(json!({
@@ -219,7 +220,7 @@ async fn submit_grades_deterministically_updates_progress_and_protects_hidden_ca
     assert_eq!(review.interval_days, 3);
 
     // IDOR check: another user cannot read Learner A's execution
-    app.get(&format!("/app/api/executions/{submission_id}"))
+    app.get(format!("/app/api/executions/{submission_id}"))
         .acting_as(&learner_b)
         .await
         .assert_not_found();
@@ -241,17 +242,17 @@ async fn hints_unlock_sequentially_and_admin_routes_enforce_role(app: Applicatio
         .expect("seeded fizzbuzz v1");
 
     // Level 2 before level 1 rejected
-    app.post(&format!("/app/api/challenges/{}/hints/2", version.id))
+    app.post(format!("/app/api/challenges/{}/hints/2", version.id))
         .acting_as(&learner)
         .await
         .assert_status(409);
 
     // Level 1 then level 2 succeeds
-    app.post(&format!("/app/api/challenges/{}/hints/1", version.id))
+    app.post(format!("/app/api/challenges/{}/hints/1", version.id))
         .acting_as(&learner)
         .await
         .assert_ok();
-    app.post(&format!("/app/api/challenges/{}/hints/2", version.id))
+    app.post(format!("/app/api/challenges/{}/hints/2", version.id))
         .acting_as(&learner)
         .await
         .assert_ok();

@@ -45,7 +45,7 @@ async fn active_assessment_enforces_single_session_blocks_hints_and_rejects_late
 
     // Start session
     let start_res = app
-        .post(&format!("/app/assessments/{}/sessions", pack.id))
+        .post(format!("/app/assessments/{}/sessions", pack.id))
         .acting_as(&learner)
         .await;
     start_res.assert_redirect();
@@ -56,10 +56,10 @@ async fn active_assessment_enforces_single_session_blocks_hints_and_rejects_late
     assert_eq!(session.status, "active");
 
     // Duplicate start redirects idempotently to the same active session
-    app.post(&format!("/app/assessments/{}/sessions", pack.id))
+    app.post(format!("/app/assessments/{}/sessions", pack.id))
         .acting_as(&learner)
         .await
-        .assert_redirect_to(&format!("/app/assessments/{}", session.id));
+        .assert_redirect_to(format!("/app/assessments/{}", session.id));
 
     let total_sessions = AssessmentSession::query()
         .filter(AssessmentSession::user_id.eq(learner.id))
@@ -75,18 +75,18 @@ async fn active_assessment_enforces_single_session_blocks_hints_and_rejects_late
         .await?
         .expect("fizzbuzz v1");
 
-    app.post(&format!("/app/api/challenges/{}/hints/1", fizz_v1.id))
+    app.post(format!("/app/api/challenges/{}/hints/1", fizz_v1.id))
         .acting_as(&learner)
         .await
         .assert_forbidden();
 
-    app.post(&format!("/app/api/challenges/{}/editorial/reveal", fizz_v1.id))
+    app.post(format!("/app/api/challenges/{}/editorial/reveal", fizz_v1.id))
         .acting_as(&learner)
         .await
         .assert_forbidden();
 
     // Saving draft before deadline succeeds
-    app.put(&format!("/app/api/assessments/{}/answers/{}", session.id, fizz_v1.id))
+    app.put(format!("/app/api/assessments/{}/answers/{}", session.id, fizz_v1.id))
         .acting_as(&learner)
         .json(json!({
             "source": "function fizzBuzz(n) { return ['1']; }",
@@ -101,7 +101,7 @@ async fn active_assessment_enforces_single_session_blocks_hints_and_rejects_late
     app.travel(31.minutes());
 
     // Late draft edit and late submit must both be rejected (409)
-    app.put(&format!("/app/api/assessments/{}/answers/{}", session.id, fizz_v1.id))
+    app.put(format!("/app/api/assessments/{}/answers/{}", session.id, fizz_v1.id))
         .acting_as(&learner)
         .json(json!({
             "source": "late edit",
@@ -110,7 +110,7 @@ async fn active_assessment_enforces_single_session_blocks_hints_and_rejects_late
         .await
         .assert_status(409);
 
-    app.post(&format!("/app/api/assessments/{}/submit/{}", session.id, fizz_v1.id))
+    app.post(format!("/app/api/assessments/{}/submit/{}", session.id, fizz_v1.id))
         .acting_as(&learner)
         .json(json!({
             "source": "late submit",
@@ -127,12 +127,12 @@ async fn active_assessment_enforces_single_session_blocks_hints_and_rejects_late
     assert_ne!(updated.status, "active");
 
     // Owner can view results; another user receives 404
-    app.get(&format!("/app/results/{}", session.id))
+    app.get(format!("/app/results/{}", session.id))
         .acting_as(&learner)
         .await
         .assert_ok();
 
-    app.get(&format!("/app/results/{}", session.id))
+    app.get(format!("/app/results/{}", session.id))
         .acting_as(&other_user)
         .await
         .assert_not_found();

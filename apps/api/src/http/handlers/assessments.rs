@@ -168,7 +168,7 @@ pub async fn start_session(
         .await?;
 
     if items.is_empty() {
-        laravel::abort_with(422, "Paket assessment belum memiliki soal.");
+        return Err(laravel::abort_with(422, "Paket assessment belum memiliki soal."));
     }
 
     let deadline = now.plus(pack.duration_sec.seconds()).timestamp();
@@ -513,9 +513,7 @@ pub async fn show_results(
         .await?;
 
     let now_ts = laravel::now().timestamp();
-    if session.status == "active" && session.deadline_at <= now_ts {
-        session = finalize_session(session.id).await?;
-    } else if session.status == "finalizing" {
+    if (session.status == "active" && session.deadline_at <= now_ts) || session.status == "finalizing" {
         session = finalize_session(session.id).await?;
     }
 
