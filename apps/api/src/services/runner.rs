@@ -54,12 +54,7 @@ struct Judge0Response {
 }
 
 pub async fn execute_javascript(config: &Judge0, harness_source: &str) -> RunnerOutcome {
-    let Some(base_url) = config
-        .url
-        .as_deref()
-        .map(str::trim)
-        .filter(|url| !url.is_empty())
-    else {
+    let Some(base_url) = config.url.as_deref().map(str::trim).filter(|url| !url.is_empty()) else {
         return RunnerOutcome::ServiceUnavailable {
             message: "Layanan eksekusi kode terisolasi (Judge0) belum dikonfigurasi pada server ini. Draft kode kamu tetap tersimpan."
                 .to_owned(),
@@ -71,17 +66,14 @@ pub async fn execute_javascript(config: &Judge0, harness_source: &str) -> Runner
         base_url.trim_end_matches('/')
     );
 
-    let mut request = client::post(&endpoint)
-        .accept_json()
-        .timeout(12.seconds())
-        .json(json!({
-            "source_code": harness_source,
-            "language_id": config.js_language_id,
-            "cpu_time_limit": 2.0,
-            "wall_time_limit": 5.0,
-            "memory_limit": 262144,
-            "enable_network": false,
-        }));
+    let mut request = client::post(&endpoint).accept_json().timeout(12.seconds()).json(json!({
+        "source_code": harness_source,
+        "language_id": config.js_language_id,
+        "cpu_time_limit": 2.0,
+        "wall_time_limit": 5.0,
+        "memory_limit": 262144,
+        "enable_network": false,
+    }));
 
     if let Some(api_key) = config.api_key.as_deref().filter(|key| !key.is_empty()) {
         request = request.header("X-Auth-Token", api_key);

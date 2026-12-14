@@ -123,9 +123,7 @@ export function AppShell({ title, children, fullBleed = false }: AppShellProps) 
                         }`}
                     >
                         <NavIcon kind="settings" />
-                        {!collapsed && (
-                            <span className="truncate">{authUser?.name ?? 'Pengaturan'}</span>
-                        )}
+                        {!collapsed && <span className="truncate">{authUser?.name ?? 'Pengaturan'}</span>}
                     </Link>
                     {!collapsed && (
                         <button
@@ -152,9 +150,7 @@ export function AppShell({ title, children, fullBleed = false }: AppShellProps) 
                         >
                             <MenuIcon />
                         </button>
-                        <span className="text-[14px] font-medium text-[var(--ll-text)]">
-                            {title ?? 'LogicLab'}
-                        </span>
+                        <span className="text-[14px] font-medium text-[var(--ll-text)]">{title ?? 'LogicLab'}</span>
                     </div>
 
                     <div className="flex items-center gap-4 text-[12px] text-[var(--ll-text-secondary)]">
@@ -278,38 +274,70 @@ function NavIcon({ kind }: { kind: string }) {
         case 'challenges':
             return (
                 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true" className="shrink-0">
-                    <path d="M5.5 4.5L2.5 8L5.5 11.5M10.5 4.5L13.5 8L10.5 11.5" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round" />
+                    <path
+                        d="M5.5 4.5L2.5 8L5.5 11.5M10.5 4.5L13.5 8L10.5 11.5"
+                        stroke="currentColor"
+                        strokeWidth="1.25"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                    />
                 </svg>
             );
         case 'roadmap':
             return (
                 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true" className="shrink-0">
-                    <path d="M4 3.5V12.5M4 5.5H12M4 10.5H10" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" />
+                    <path
+                        d="M4 3.5V12.5M4 5.5H12M4 10.5H10"
+                        stroke="currentColor"
+                        strokeWidth="1.25"
+                        strokeLinecap="round"
+                    />
                 </svg>
             );
         case 'review':
             return (
                 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true" className="shrink-0">
-                    <path d="M12.5 6.5A4.75 4.75 0 1 0 13 9.5M12.5 3.5V6.5H9.5" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round" />
+                    <path
+                        d="M12.5 6.5A4.75 4.75 0 1 0 13 9.5M12.5 3.5V6.5H9.5"
+                        stroke="currentColor"
+                        strokeWidth="1.25"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                    />
                 </svg>
             );
         case 'progress':
             return (
                 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true" className="shrink-0">
-                    <path d="M3 12.5V8.5M8 12.5V5.5M13 12.5V3.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+                    <path
+                        d="M3 12.5V8.5M8 12.5V5.5M13 12.5V3.5"
+                        stroke="currentColor"
+                        strokeWidth="1.4"
+                        strokeLinecap="round"
+                    />
                 </svg>
             );
         case 'assessments':
             return (
                 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true" className="shrink-0">
-                    <path d="M6 2.5H10M8 2.5V4.5M8 8.5L10 6.5" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" />
+                    <path
+                        d="M6 2.5H10M8 2.5V4.5M8 8.5L10 6.5"
+                        stroke="currentColor"
+                        strokeWidth="1.25"
+                        strokeLinecap="round"
+                    />
                     <circle cx="8" cy="9" r="4.5" stroke="currentColor" strokeWidth="1.25" />
                 </svg>
             );
         case 'executions':
             return (
                 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true" className="shrink-0">
-                    <path d="M2.5 4.5H13.5M2.5 8H10.5M2.5 11.5H7.5" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" />
+                    <path
+                        d="M2.5 4.5H13.5M2.5 8H10.5M2.5 11.5H7.5"
+                        stroke="currentColor"
+                        strokeWidth="1.25"
+                        strokeLinecap="round"
+                    />
                 </svg>
             );
         case 'admin':
@@ -323,13 +351,24 @@ function NavIcon({ kind }: { kind: string }) {
             return (
                 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true" className="shrink-0">
                     <circle cx="8" cy="8" r="2.25" stroke="currentColor" strokeWidth="1.25" />
-                    <path d="M8 2.5V4M8 12V13.5M2.5 8H4M12 8H13.5" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" />
+                    <path
+                        d="M8 2.5V4M8 12V13.5M2.5 8H4M12 8H13.5"
+                        stroke="currentColor"
+                        strokeWidth="1.25"
+                        strokeLinecap="round"
+                    />
                 </svg>
             );
         default:
             return (
                 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true" className="shrink-0">
-                    <path d="M6 3.5H3.5V12.5H6M10 5.5L12.5 8L10 10.5M12.5 8H6" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round" />
+                    <path
+                        d="M6 3.5H3.5V12.5H6M10 5.5L12.5 8L10 10.5M12.5 8H6"
+                        stroke="currentColor"
+                        strokeWidth="1.25"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                    />
                 </svg>
             );
     }

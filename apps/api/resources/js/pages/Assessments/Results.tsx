@@ -73,8 +73,8 @@ export default function AssessmentResults({ session }: Props) {
                         role="alert"
                         className="rounded-[8px] border border-[var(--ll-border)] bg-[var(--ll-muted)] p-4 text-[13px] text-[var(--ll-warning)]"
                     >
-                        Sebagian eksekusi mengalami gangguan layanan runner sehingga hasil ditandai
-                        belum lengkap, bukan dinilai nol secara sepihak.
+                        Sebagian eksekusi mengalami gangguan layanan runner sehingga hasil ditandai belum lengkap, bukan
+                        dinilai nol secara sepihak.
                     </div>
                 )}
 
@@ -130,9 +130,7 @@ export default function AssessmentResults({ session }: Props) {
                 {weakTopics.length > 0 && (
                     <section className="rounded-[10px] border border-[var(--ll-border)] bg-[var(--ll-surface)] p-5">
                         <h2 className="text-[15px] font-semibold">Topik yang disarankan diulang</h2>
-                        <p className="mt-1 text-[14px] text-[var(--ll-text-secondary)]">
-                            {weakTopics.join(' · ')}
-                        </p>
+                        <p className="mt-1 text-[14px] text-[var(--ll-text-secondary)]">{weakTopics.join(' · ')}</p>
                     </section>
                 )}
 

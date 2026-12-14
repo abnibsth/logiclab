@@ -10,8 +10,8 @@ use serde_json::json;
 use crate::config::services::Judge0;
 use crate::jobs::ExecuteSubmission;
 use crate::models::{
-    AuditLog, Challenge, ChallengeTopic, ChallengeVersion, LanguageTemplate, ReferenceSolution,
-    Submission, TestCase, Topic, User,
+    AuditLog, Challenge, ChallengeTopic, ChallengeVersion, LanguageTemplate, ReferenceSolution, Submission, TestCase,
+    Topic, User,
 };
 
 #[laravel::input]
@@ -93,10 +93,7 @@ pub async fn index(Authenticated(_user): Authenticated<User>) -> laravel::Result
         .filter(ReferenceSolution::kind.eq("reference"))
         .get()
         .await?;
-    let ref_by_ver: HashMap<u64, bool> = references
-        .into_iter()
-        .map(|r| (r.challenge_version_id, true))
-        .collect();
+    let ref_by_ver: HashMap<u64, bool> = references.into_iter().map(|r| (r.challenge_version_id, true)).collect();
 
     let rows: Vec<AdminVersionRow> = versions
         .into_iter()
@@ -128,10 +125,7 @@ pub async fn index(Authenticated(_user): Authenticated<User>) -> laravel::Result
         })
         .collect();
 
-    Ok(inertia::render(
-        "Admin/Challenges",
-        props! { versions => rows, topics },
-    ))
+    Ok(inertia::render("Admin/Challenges", props! { versions => rows, topics }))
 }
 
 pub async fn store(
@@ -155,11 +149,7 @@ pub async fn store(
         invalid!(hidden_input_json => "Hidden input & expected harus berupa JSON valid.");
     }
 
-    let challenge = Challenge::first_or_create(
-        Challenge::slug.eq(&slug),
-        create!(Challenge { .. }),
-    )
-    .await?;
+    let challenge = Challenge::first_or_create(Challenge::slug.eq(&slug), create!(Challenge { .. })).await?;
 
     let latest_version_num = ChallengeVersion::query()
         .filter(ChallengeVersion::challenge_id.eq(challenge.id))
@@ -264,22 +254,15 @@ pub async fn publish(
     let mut version = ChallengeVersion::find_or_fail(version_id).await?;
 
     let public_count = TestCase::query()
-        .filter(
-            TestCase::challenge_version_id.eq(version.id) & TestCase::visibility.eq("public"),
-        )
+        .filter(TestCase::challenge_version_id.eq(version.id) & TestCase::visibility.eq("public"))
         .count()
         .await?;
     let hidden_count = TestCase::query()
-        .filter(
-            TestCase::challenge_version_id.eq(version.id) & TestCase::visibility.eq("hidden"),
-        )
+        .filter(TestCase::challenge_version_id.eq(version.id) & TestCase::visibility.eq("hidden"))
         .count()
         .await?;
     let has_ref = ReferenceSolution::query()
-        .filter(
-            ReferenceSolution::challenge_version_id.eq(version.id)
-                & ReferenceSolution::kind.eq("reference"),
-        )
+        .filter(ReferenceSolution::challenge_version_id.eq(version.id) & ReferenceSolution::kind.eq("reference"))
         .exists()
         .await?;
     let has_template = LanguageTemplate::query()
@@ -333,8 +316,7 @@ pub async fn executions(Authenticated(_user): Authenticated<User>) -> laravel::R
         .await?;
 
     let versions = ChallengeVersion::all().await?;
-    let title_by_version: HashMap<u64, String> =
-        versions.into_iter().map(|v| (v.id, v.title)).collect();
+    let title_by_version: HashMap<u64, String> = versions.into_iter().map(|v| (v.id, v.title)).collect();
 
     let users = User::all().await?;
     let email_by_user: HashMap<u64, String> = users.into_iter().map(|u| (u.id, u.email)).collect();
@@ -397,10 +379,7 @@ pub async fn retry_execution(
 ) -> laravel::Result<Redirect> {
     let mut submission = Submission::find_or_fail(id).await?;
 
-    if !matches!(
-        submission.status.as_str(),
-        "service_unavailable" | "system_error"
-    ) {
+    if !matches!(submission.status.as_str(), "service_unavailable" | "system_error") {
         invalid!(retry => "Hanya eksekusi yang gagal karena gangguan layanan yang dapat diulang.");
     }
 

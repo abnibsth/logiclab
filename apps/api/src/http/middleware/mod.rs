@@ -13,11 +13,7 @@ pub async fn example_middleware(request: Request, next: Next) -> Response {
 }
 
 #[middleware]
-pub async fn require_admin(
-    auth: Auth<User>,
-    request: Request,
-    next: Next,
-) -> laravel::Result<Response> {
+pub async fn require_admin(auth: Auth<User>, request: Request, next: Next) -> laravel::Result<Response> {
     let Some(user) = auth.user().await? else {
         laravel::abort!(401);
     };

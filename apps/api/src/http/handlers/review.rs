@@ -29,17 +29,12 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
         .await?;
 
     let versions = ChallengeVersion::all().await?;
-    let version_by_id: HashMap<u64, ChallengeVersion> =
-        versions.into_iter().map(|v| (v.id, v)).collect();
+    let version_by_id: HashMap<u64, ChallengeVersion> = versions.into_iter().map(|v| (v.id, v)).collect();
 
     let challenges = Challenge::all().await?;
-    let challenge_by_id: HashMap<u64, Challenge> =
-        challenges.into_iter().map(|c| (c.id, c)).collect();
+    let challenge_by_id: HashMap<u64, Challenge> = challenges.into_iter().map(|c| (c.id, c)).collect();
 
-    let notes = Note::query()
-        .filter(Note::user_id.eq(user.id))
-        .get()
-        .await?;
+    let notes = Note::query().filter(Note::user_id.eq(user.id)).get().await?;
     let note_by_version: HashMap<u64, String> = notes
         .into_iter()
         .filter(|n| !n.content.trim().is_empty())

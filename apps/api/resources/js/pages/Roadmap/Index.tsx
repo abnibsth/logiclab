@@ -34,12 +34,10 @@ export default function RoadmapIndex({ chapters }: Props) {
 
             <div className="space-y-8">
                 <header className="border-b border-[var(--ll-border)] pb-5">
-                    <h1 className="text-[28px] leading-[1.2] font-semibold tracking-tight">
-                        Roadmap belajar
-                    </h1>
+                    <h1 className="text-[28px] leading-[1.2] font-semibold tracking-tight">Roadmap belajar</h1>
                     <p className="mt-1 text-[14px] text-[var(--ll-text-secondary)]">
-                        Urutan topik dari fondasi logika hingga kasus backend dan debugging. Prasyarat
-                        bersifat rekomendasi, bukan kunci keras.
+                        Urutan topik dari fondasi logika hingga kasus backend dan debugging. Prasyarat bersifat
+                        rekomendasi, bukan kunci keras.
                     </p>
                 </header>
 
@@ -51,9 +49,7 @@ export default function RoadmapIndex({ chapters }: Props) {
                                     <p className="font-mono text-[12px] text-[var(--ll-text-secondary)]">
                                         {String(chapter.number).padStart(2, '0')}
                                     </p>
-                                    <h2 className="mt-0.5 text-[20px] font-semibold tracking-tight">
-                                        {chapter.name}
-                                    </h2>
+                                    <h2 className="mt-0.5 text-[20px] font-semibold tracking-tight">{chapter.name}</h2>
                                     <p className="mt-1 max-w-2xl text-[14px] text-[var(--ll-text-secondary)]">
                                         {chapter.description}
                                     </p>
@@ -94,8 +90,7 @@ export default function RoadmapIndex({ chapters }: Props) {
                                             </Link>
                                             <div className="flex items-center gap-4 text-[12px]">
                                                 <span className="text-[var(--ll-text-secondary)]">
-                                                    {formatDifficulty(ch.difficulty)} · {ch.estimated_minutes}{' '}
-                                                    mnt
+                                                    {formatDifficulty(ch.difficulty)} · {ch.estimated_minutes} mnt
                                                 </span>
                                                 <span
                                                     className={

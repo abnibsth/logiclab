@@ -1,8 +1,6 @@
 use app::models::{AssessmentPack, AssessmentSession, Challenge, ChallengeVersion, User};
 use app::seeders;
-use app::services::assessment::{
-    calculate_final_score_percent, calculate_problem_score, reconcile_expired_sessions,
-};
+use app::services::assessment::{calculate_final_score_percent, calculate_problem_score, reconcile_expired_sessions};
 use laravel::testing::prelude::*;
 
 #[laravel::test]
@@ -19,9 +17,7 @@ fn weighted_assessment_scoring_handles_partial_and_zero_cases() {
 }
 
 #[laravel::test]
-async fn curriculum_seeder_populates_all_40_p0_challenges_and_foundation_pack(
-    app: Application,
-) -> laravel::Result<()> {
+async fn curriculum_seeder_populates_all_40_p0_challenges_and_foundation_pack(app: Application) -> laravel::Result<()> {
     app.seed(seeders::curriculum).await;
 
     let challenge_count = Challenge::query().count().await?;
@@ -90,47 +86,38 @@ async fn active_assessment_enforces_single_session_blocks_hints_and_rejects_late
         .assert_forbidden();
 
     // Saving draft before deadline succeeds
-    app.put(&format!(
-        "/app/api/assessments/{}/answers/{}",
-        session.id, fizz_v1.id
-    ))
-    .acting_as(&learner)
-    .json(json!({
-        "source": "function fizzBuzz(n) { return ['1']; }",
-        "expected_revision": 1,
-        "marked_for_review": true
-    }))
-    .await
-    .assert_ok()
-    .assert_json(json!({ "revision": 2, "markedForReview": true }));
+    app.put(&format!("/app/api/assessments/{}/answers/{}", session.id, fizz_v1.id))
+        .acting_as(&learner)
+        .json(json!({
+            "source": "function fizzBuzz(n) { return ['1']; }",
+            "expected_revision": 1,
+            "marked_for_review": true
+        }))
+        .await
+        .assert_ok()
+        .assert_json(json!({ "revision": 2, "markedForReview": true }));
 
     // Advance server clock past the 30-minute deadline
     app.travel(31.minutes());
 
     // Late draft edit and late submit must both be rejected (409)
-    app.put(&format!(
-        "/app/api/assessments/{}/answers/{}",
-        session.id, fizz_v1.id
-    ))
-    .acting_as(&learner)
-    .json(json!({
-        "source": "late edit",
-        "expected_revision": 2
-    }))
-    .await
-    .assert_status(409);
+    app.put(&format!("/app/api/assessments/{}/answers/{}", session.id, fizz_v1.id))
+        .acting_as(&learner)
+        .json(json!({
+            "source": "late edit",
+            "expected_revision": 2
+        }))
+        .await
+        .assert_status(409);
 
-    app.post(&format!(
-        "/app/api/assessments/{}/submit/{}",
-        session.id, fizz_v1.id
-    ))
-    .acting_as(&learner)
-    .json(json!({
-        "source": "late submit",
-        "mode": "submit"
-    }))
-    .await
-    .assert_status(409);
+    app.post(&format!("/app/api/assessments/{}/submit/{}", session.id, fizz_v1.id))
+        .acting_as(&learner)
+        .json(json!({
+            "source": "late submit",
+            "mode": "submit"
+        }))
+        .await
+        .assert_status(409);
 
     // Deadline reconciliation finalizes the expired session cleanly
     let processed = reconcile_expired_sessions().await?;
@@ -186,10 +173,7 @@ async fn onboarding_diagnostic_scores_deterministically_and_admin_executions_enf
         .await
         .assert_forbidden();
 
-    app.get("/admin/executions")
-        .acting_as(&admin)
-        .await
-        .assert_ok();
+    app.get("/admin/executions").acting_as(&admin).await.assert_ok();
 
     Ok(())
 }

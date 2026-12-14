@@ -42,8 +42,8 @@ export default function AdminExecutions({ executions, health }: Props) {
                         Kesehatan antrean & eksekusi
                     </h1>
                     <p className="mt-1 text-[14px] text-[var(--ll-text-secondary)]">
-                        Pantau status runner terisolasi, antrean tertunda, dan ulangi job yang gagal
-                        karena gangguan infrastruktur.
+                        Pantau status runner terisolasi, antrean tertunda, dan ulangi job yang gagal karena gangguan
+                        infrastruktur.
                     </p>
                 </header>
 
@@ -52,9 +52,7 @@ export default function AdminExecutions({ executions, health }: Props) {
                         <dt className="text-[12px] text-[var(--ll-text-secondary)]">Status Judge0</dt>
                         <dd
                             className={`mt-1 text-[16px] font-semibold ${
-                                health.judge0Configured
-                                    ? 'text-[var(--ll-success)]'
-                                    : 'text-[var(--ll-warning)]'
+                                health.judge0Configured ? 'text-[var(--ll-success)]' : 'text-[var(--ll-warning)]'
                             }`}
                         >
                             {health.judge0Configured ? 'Terkonfigurasi' : 'Belum diatur'}
@@ -62,23 +60,15 @@ export default function AdminExecutions({ executions, health }: Props) {
                     </div>
                     <div>
                         <dt className="text-[12px] text-[var(--ll-text-secondary)]">Antre / Jalan</dt>
-                        <dd className="mt-1 font-mono text-[22px] font-semibold">
-                            {health.queuedOrRunning}
-                        </dd>
+                        <dd className="mt-1 font-mono text-[22px] font-semibold">{health.queuedOrRunning}</dd>
                     </div>
                     <div>
-                        <dt className="text-[12px] text-[var(--ll-text-secondary)]">
-                            Gangguan layanan
-                        </dt>
-                        <dd className="mt-1 font-mono text-[22px] font-semibold">
-                            {health.infraFailures}
-                        </dd>
+                        <dt className="text-[12px] text-[var(--ll-text-secondary)]">Gangguan layanan</dt>
+                        <dd className="mt-1 font-mono text-[22px] font-semibold">{health.infraFailures}</dd>
                     </div>
                     <div>
                         <dt className="text-[12px] text-[var(--ll-text-secondary)]">Total eksekusi</dt>
-                        <dd className="mt-1 font-mono text-[22px] font-semibold">
-                            {health.totalExecutions}
-                        </dd>
+                        <dd className="mt-1 font-mono text-[22px] font-semibold">{health.totalExecutions}</dd>
                     </div>
                 </dl>
 
@@ -97,10 +87,7 @@ export default function AdminExecutions({ executions, health }: Props) {
                         <tbody className="divide-y divide-[var(--ll-border)]">
                             {executions.length === 0 ? (
                                 <tr>
-                                    <td
-                                        colSpan={6}
-                                        className="px-4 py-8 text-center text-[var(--ll-text-secondary)]"
-                                    >
+                                    <td colSpan={6} className="px-4 py-8 text-center text-[var(--ll-text-secondary)]">
                                         Belum ada riwayat eksekusi.
                                     </td>
                                 </tr>

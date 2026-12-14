@@ -1,6 +1,6 @@
 use app::services::grading::{
-    RESULT_MARKER, build_javascript_harness, compare_json_values, extract_function_name,
-    next_review_interval_days, parse_harness_output, sanitize_output,
+    RESULT_MARKER, build_javascript_harness, compare_json_values, extract_function_name, next_review_interval_days,
+    parse_harness_output, sanitize_output,
 };
 use laravel::testing::prelude::*;
 
@@ -16,11 +16,7 @@ fn extracts_function_names_from_signatures() {
 
 #[laravel::test]
 fn javascript_harness_isolates_input_and_never_embeds_expected_values() {
-    let harness = build_javascript_harness(
-        "function fizzBuzz(n) { return []; }",
-        "fizzBuzz",
-        "[15]",
-    );
+    let harness = build_javascript_harness("function fizzBuzz(n) { return []; }", "fizzBuzz", "[15]");
 
     assert!(harness.contains("fizzBuzz"));
     assert!(harness.contains(RESULT_MARKER));
@@ -29,9 +25,7 @@ fn javascript_harness_isolates_input_and_never_embeds_expected_values() {
 
 #[laravel::test]
 fn parses_harness_output_ignoring_user_console_logs() {
-    let stdout = format!(
-        "debug line 1\ndebug line 2\n{RESULT_MARKER}[\"1\",\"2\",\"Fizz\"]\n"
-    );
+    let stdout = format!("debug line 1\ndebug line 2\n{RESULT_MARKER}[\"1\",\"2\",\"Fizz\"]\n");
 
     let parsed = parse_harness_output(&stdout).expect("should parse result marker");
     assert_eq!(parsed, json!(["1", "2", "Fizz"]));

@@ -6,8 +6,8 @@ use serde::Serialize;
 use serde_json::Value;
 
 use crate::models::{
-    Challenge, ChallengeTopic, ChallengeVersion, Draft, LanguageTemplate, LearningEvent, Note,
-    ReviewItem, Submission, TestCase, Topic, User, UserChallengeProgress,
+    Challenge, ChallengeTopic, ChallengeVersion, Draft, LanguageTemplate, LearningEvent, Note, ReviewItem, Submission,
+    TestCase, Topic, User, UserChallengeProgress,
 };
 use crate::services::assessment::is_version_locked_by_active_assessment;
 
@@ -68,8 +68,7 @@ pub async fn index(
         .order_by(Challenge::id)
         .get()
         .await?;
-    let challenge_by_id: HashMap<u64, Challenge> =
-        challenges.into_iter().map(|c| (c.id, c)).collect();
+    let challenge_by_id: HashMap<u64, Challenge> = challenges.into_iter().map(|c| (c.id, c)).collect();
 
     let published = ChallengeVersion::query()
         .filter(ChallengeVersion::status.eq("published"))
@@ -80,9 +79,7 @@ pub async fn index(
 
     let mut latest_by_challenge: HashMap<u64, ChallengeVersion> = HashMap::new();
     for version in published {
-        latest_by_challenge
-            .entry(version.challenge_id)
-            .or_insert(version);
+        latest_by_challenge.entry(version.challenge_id).or_insert(version);
     }
 
     let topics = Topic::query().order_by(Topic::display_order).get().await?;
@@ -93,10 +90,7 @@ pub async fn index(
             name: t.name.clone(),
         })
         .collect();
-    let topic_by_id: HashMap<u64, (String, String)> = topics
-        .into_iter()
-        .map(|t| (t.id, (t.slug, t.name)))
-        .collect();
+    let topic_by_id: HashMap<u64, (String, String)> = topics.into_iter().map(|t| (t.id, (t.slug, t.name))).collect();
 
     let challenge_topics = ChallengeTopic::all().await?;
     let mut topic_by_version: HashMap<u64, (String, String)> = HashMap::new();
@@ -112,10 +106,8 @@ pub async fn index(
         .filter(UserChallengeProgress::user_id.eq(user.id))
         .get()
         .await?;
-    let progress_by_challenge: HashMap<u64, UserChallengeProgress> = progress_rows
-        .into_iter()
-        .map(|p| (p.challenge_id, p))
-        .collect();
+    let progress_by_challenge: HashMap<u64, UserChallengeProgress> =
+        progress_rows.into_iter().map(|p| (p.challenge_id, p)).collect();
 
     let reviewed_versions: HashSet<u64> = ReviewItem::query()
         .filter(ReviewItem::user_id.eq(user.id) & ReviewItem::review_count.ge(1))
@@ -241,20 +233,14 @@ pub async fn index(
     ))
 }
 
-pub async fn show(
-    Authenticated(user): Authenticated<User>,
-    Params(slug): Params<String>,
-) -> laravel::Result<Page> {
+pub async fn show(Authenticated(user): Authenticated<User>, Params(slug): Params<String>) -> laravel::Result<Page> {
     let challenge = Challenge::query()
         .filter(Challenge::slug.eq(&slug) & Challenge::archived_at.is_null())
         .first_or_fail()
         .await?;
 
     let version = ChallengeVersion::query()
-        .filter(
-            ChallengeVersion::challenge_id.eq(challenge.id)
-                & ChallengeVersion::status.eq("published"),
-        )
+        .filter(ChallengeVersion::challenge_id.eq(challenge.id) & ChallengeVersion::status.eq("published"))
         .order_by(ChallengeVersion::version.desc())
         .first_or_fail()
         .await?;
@@ -273,27 +259,18 @@ pub async fn show(
     };
 
     let template = LanguageTemplate::query()
-        .filter(
-            LanguageTemplate::challenge_version_id.eq(version.id)
-                & LanguageTemplate::language.eq("javascript"),
-        )
+        .filter(LanguageTemplate::challenge_version_id.eq(version.id) & LanguageTemplate::language.eq("javascript"))
         .first_or_fail()
         .await?;
 
     let public_cases = TestCase::query()
-        .filter(
-            TestCase::challenge_version_id.eq(version.id)
-                & TestCase::visibility.eq("public"),
-        )
+        .filter(TestCase::challenge_version_id.eq(version.id) & TestCase::visibility.eq("public"))
         .order_by(TestCase::display_order)
         .get()
         .await?;
 
     let hidden_count = TestCase::query()
-        .filter(
-            TestCase::challenge_version_id.eq(version.id)
-                & TestCase::visibility.eq("hidden"),
-        )
+        .filter(TestCase::challenge_version_id.eq(version.id) & TestCase::visibility.eq("hidden"))
         .count()
         .await?;
 
@@ -309,18 +286,13 @@ pub async fn show(
 
     let draft = Draft::query()
         .filter(
-            Draft::user_id.eq(user.id)
-                & Draft::challenge_version_id.eq(version.id)
-                & Draft::language.eq("javascript"),
+            Draft::user_id.eq(user.id) & Draft::challenge_version_id.eq(version.id) & Draft::language.eq("javascript"),
         )
         .first()
         .await?;
 
     let events = LearningEvent::query()
-        .filter(
-            LearningEvent::user_id.eq(user.id)
-                & LearningEvent::challenge_version_id.eq(version.id),
-        )
+        .filter(LearningEvent::user_id.eq(user.id) & LearningEvent::challenge_version_id.eq(version.id))
         .get()
         .await?;
 
@@ -330,30 +302,19 @@ pub async fn show(
         .filter_map(|e| e.metadata.get("level").and_then(Value::as_u64))
         .collect();
 
-    let editorial_revealed_event = events
-        .iter()
-        .any(|e| e.event_type == "editorial_revealed");
+    let editorial_revealed_event = events.iter().any(|e| e.event_type == "editorial_revealed");
 
     let progress = UserChallengeProgress::query()
-        .filter(
-            UserChallengeProgress::user_id.eq(user.id)
-                & UserChallengeProgress::challenge_id.eq(challenge.id),
-        )
+        .filter(UserChallengeProgress::user_id.eq(user.id) & UserChallengeProgress::challenge_id.eq(challenge.id))
         .first()
         .await?;
 
-    let is_solved = progress
-        .as_ref()
-        .is_some_and(|p| p.first_accepted_at.is_some());
+    let is_solved = progress.as_ref().is_some_and(|p| p.first_accepted_at.is_some());
 
     let locked_by_assessment = is_version_locked_by_active_assessment(user.id, version.id).await?;
 
     let all_hints = version.hint_levels.as_array().cloned().unwrap_or_default();
-    let total_hints = if locked_by_assessment {
-        0
-    } else {
-        all_hints.len()
-    };
+    let total_hints = if locked_by_assessment { 0 } else { all_hints.len() };
     let unlocked_hints: Vec<Value> = if locked_by_assessment {
         Vec::new()
     } else {
@@ -379,10 +340,7 @@ pub async fn show(
         .await?;
 
     let submissions = Submission::query()
-        .filter(
-            Submission::user_id.eq(user.id)
-                & Submission::challenge_version_id.eq(version.id),
-        )
+        .filter(Submission::user_id.eq(user.id) & Submission::challenge_version_id.eq(version.id))
         .order_by(Submission::created_at.desc())
         .limit(15)
         .get()

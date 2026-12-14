@@ -5,8 +5,7 @@ use laravel::prelude::*;
 use serde::Serialize;
 
 use crate::models::{
-    Challenge, ChallengeTopic, ChallengeVersion, Draft, ReviewItem, Submission, Topic, User,
-    UserChallengeProgress,
+    Challenge, ChallengeTopic, ChallengeVersion, Draft, ReviewItem, Submission, Topic, User, UserChallengeProgress,
 };
 
 #[derive(Serialize)]
@@ -48,8 +47,7 @@ pub async fn show(Authenticated(user): Authenticated<User>) -> laravel::Result<P
         .filter(Challenge::archived_at.is_null())
         .get()
         .await?;
-    let challenge_by_id: HashMap<u64, Challenge> =
-        challenges.into_iter().map(|c| (c.id, c)).collect();
+    let challenge_by_id: HashMap<u64, Challenge> = challenges.into_iter().map(|c| (c.id, c)).collect();
 
     let published_versions = ChallengeVersion::query()
         .filter(ChallengeVersion::status.eq("published"))
@@ -62,9 +60,7 @@ pub async fn show(Authenticated(user): Authenticated<User>) -> laravel::Result<P
     let mut version_by_id: HashMap<u64, ChallengeVersion> = HashMap::new();
     for version in published_versions {
         version_by_id.insert(version.id, version.clone());
-        latest_by_challenge
-            .entry(version.challenge_id)
-            .or_insert(version);
+        latest_by_challenge.entry(version.challenge_id).or_insert(version);
     }
 
     let topics = Topic::query().order_by(Topic::display_order).get().await?;

@@ -21,9 +21,7 @@ export default function SettingsShow({ settings }: Props) {
 
             <div className="max-w-xl space-y-6">
                 <header className="border-b border-[var(--ll-border)] pb-5">
-                    <h1 className="text-[28px] leading-[1.2] font-semibold tracking-tight">
-                        Pengaturan akun
-                    </h1>
+                    <h1 className="text-[28px] leading-[1.2] font-semibold tracking-tight">Pengaturan akun</h1>
                     <p className="mt-1 text-[14px] text-[var(--ll-text-secondary)]">
                         {settings.email} · Peran: {settings.role}
                     </p>
@@ -49,9 +47,7 @@ export default function SettingsShow({ settings }: Props) {
                                     className="mt-1.5 w-full rounded-md border border-[var(--ll-outline)] px-3 py-2 text-[14px]"
                                 />
                                 {errors.name && (
-                                    <p className="mt-1 text-[12px] text-[var(--ll-error)]">
-                                        {errors.name}
-                                    </p>
+                                    <p className="mt-1 text-[12px] text-[var(--ll-error)]">{errors.name}</p>
                                 )}
                             </div>
 
@@ -73,10 +69,7 @@ export default function SettingsShow({ settings }: Props) {
 
                             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                                 <div>
-                                    <label
-                                        htmlFor="daily_budget_minutes"
-                                        className="block text-[13px] font-medium"
-                                    >
+                                    <label htmlFor="daily_budget_minutes" className="block text-[13px] font-medium">
                                         Target harian (menit)
                                     </label>
                                     <input

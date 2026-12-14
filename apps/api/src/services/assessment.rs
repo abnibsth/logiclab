@@ -5,15 +5,11 @@ use serde_json::json;
 
 use crate::jobs::ExecuteSubmission;
 use crate::models::{
-    AssessmentAnswer, AssessmentPackItem, AssessmentSession, CaseResult, Challenge,
-    ChallengeTopic, ChallengeVersion, LanguageTemplate, Submission, TestCase, Topic,
+    AssessmentAnswer, AssessmentPackItem, AssessmentSession, CaseResult, Challenge, ChallengeTopic, ChallengeVersion,
+    LanguageTemplate, Submission, TestCase, Topic,
 };
 
-pub fn calculate_problem_score(
-    passed_weight: i32,
-    total_mandatory_weight: i32,
-    problem_points: i32,
-) -> i32 {
+pub fn calculate_problem_score(passed_weight: i32, total_mandatory_weight: i32, problem_points: i32) -> i32 {
     if total_mandatory_weight <= 0 || problem_points <= 0 || passed_weight <= 0 {
         return 0;
     }
@@ -31,10 +27,7 @@ pub fn calculate_final_score_percent(earned_points: i32, total_points: i32) -> i
     (ratio * 100.0).round() as i32
 }
 
-pub async fn is_version_locked_by_active_assessment(
-    user_id: u64,
-    challenge_version_id: u64,
-) -> laravel::Result<bool> {
+pub async fn is_version_locked_by_active_assessment(user_id: u64, challenge_version_id: u64) -> laravel::Result<bool> {
     let now_ts = laravel::now().timestamp();
     let active_sessions = AssessmentSession::query()
         .filter(
@@ -87,17 +80,11 @@ pub async fn record_assessment_submission_score(submission: &Submission) -> lara
     };
 
     let mandatory_cases = TestCase::query()
-        .filter(
-            TestCase::challenge_version_id.eq(submission.challenge_version_id)
-                & TestCase::mandatory.eq(true),
-        )
+        .filter(TestCase::challenge_version_id.eq(submission.challenge_version_id) & TestCase::mandatory.eq(true))
         .get()
         .await?;
 
-    let weight_by_case: HashMap<u64, i32> = mandatory_cases
-        .iter()
-        .map(|tc| (tc.id, tc.weight.max(0)))
-        .collect();
+    let weight_by_case: HashMap<u64, i32> = mandatory_cases.iter().map(|tc| (tc.id, tc.weight.max(0))).collect();
     let total_mandatory_weight: i32 = weight_by_case.values().sum();
 
     let results = CaseResult::query()
@@ -149,10 +136,7 @@ pub async fn finalize_session(session_id: u64) -> laravel::Result<AssessmentSess
     }
 
     if session.status == "active" {
-        update!(session {
-            status: "finalizing",
-        })
-        .await?;
+        update!(session { status: "finalizing" }).await?;
     }
 
     let items = AssessmentPackItem::query()
@@ -168,10 +152,8 @@ pub async fn finalize_session(session_id: u64) -> laravel::Result<AssessmentSess
         .filter(AssessmentAnswer::assessment_session_id.eq(session.id))
         .get()
         .await?;
-    let mut answer_by_version: HashMap<u64, AssessmentAnswer> = answers
-        .into_iter()
-        .map(|a| (a.challenge_version_id, a))
-        .collect();
+    let mut answer_by_version: HashMap<u64, AssessmentAnswer> =
+        answers.into_iter().map(|a| (a.challenge_version_id, a)).collect();
 
     // Auto-submit saved drafts that have not been explicitly submitted yet
     for item in &items {
@@ -190,10 +172,7 @@ pub async fn finalize_session(session_id: u64) -> laravel::Result<AssessmentSess
             if answer.source.trim() != starter.trim() && !answer.source.trim().is_empty() {
                 let key = format!("autosubmit:{}:{}", session.id, item.challenge_version_id);
                 let existing_auto = Submission::query()
-                    .filter(
-                        Submission::user_id.eq(session.user_id)
-                            & Submission::idempotency_key.eq(key.as_str()),
-                    )
+                    .filter(Submission::user_id.eq(session.user_id) & Submission::idempotency_key.eq(key.as_str()))
                     .first()
                     .await?;
 
@@ -218,11 +197,7 @@ pub async fn finalize_session(session_id: u64) -> laravel::Result<AssessmentSess
                     })
                     .await?;
 
-                    ExecuteSubmission {
-                        submission_id: sub.id,
-                    }
-                    .dispatch()
-                    .await?;
+                    ExecuteSubmission { submission_id: sub.id }.dispatch().await?;
                 }
             }
         }
@@ -302,9 +277,7 @@ pub async fn finalize_session(session_id: u64) -> laravel::Result<AssessmentSess
             .find(|s| s.challenge_version_id == item.challenge_version_id);
 
         let question_status = match latest_sub {
-            Some(s) if matches!(s.status.as_str(), "service_unavailable" | "system_error") => {
-                "incomplete_infra"
-            }
+            Some(s) if matches!(s.status.as_str(), "service_unavailable" | "system_error") => "incomplete_infra",
             Some(s) if matches!(s.status.as_str(), "queued" | "running") => "pending",
             Some(_) if best_points >= item.points => "accepted",
             Some(_) if best_points > 0 => "partial",

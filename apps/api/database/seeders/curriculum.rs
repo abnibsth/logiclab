@@ -4,8 +4,8 @@ use serde_json::{Value, json};
 
 use super::challenges::{ChallengeSpec, all_p0_challenges};
 use crate::models::{
-    AssessmentPack, AssessmentPackItem, Challenge, ChallengeTopic, ChallengeVersion,
-    LanguageTemplate, ReferenceSolution, TestCase, Topic,
+    AssessmentPack, AssessmentPackItem, Challenge, ChallengeTopic, ChallengeVersion, LanguageTemplate,
+    ReferenceSolution, TestCase, Topic,
 };
 
 struct TopicSpec {
@@ -94,11 +94,7 @@ pub async fn curriculum() -> laravel::Result<()> {
 }
 
 async fn seed_challenge(spec: ChallengeSpec) -> laravel::Result<()> {
-    let challenge = Challenge::first_or_create(
-        Challenge::slug.eq(spec.slug),
-        create!(Challenge { .. }),
-    )
-    .await?;
+    let challenge = Challenge::first_or_create(Challenge::slug.eq(spec.slug), create!(Challenge { .. })).await?;
 
     let existing_version = ChallengeVersion::query()
         .filter(ChallengeVersion::challenge_id.eq(challenge.id) & ChallengeVersion::version.eq(1))
@@ -220,10 +216,7 @@ async fn seed_foundation_assessment_pack() -> laravel::Result<()> {
             continue;
         };
         let Some(version) = ChallengeVersion::query()
-            .filter(
-                ChallengeVersion::challenge_id.eq(challenge.id)
-                    & ChallengeVersion::status.eq("published"),
-            )
+            .filter(ChallengeVersion::challenge_id.eq(challenge.id) & ChallengeVersion::status.eq("published"))
             .order_by(ChallengeVersion::version.desc())
             .first()
             .await?

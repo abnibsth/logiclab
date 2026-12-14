@@ -5,8 +5,7 @@ use laravel::queue::{Queueable, job};
 
 use crate::config::services::Judge0;
 use crate::models::{
-    CaseResult, ChallengeVersion, LearningEvent, ReviewItem, Submission, TestCase,
-    UserChallengeProgress,
+    CaseResult, ChallengeVersion, LearningEvent, ReviewItem, Submission, TestCase, UserChallengeProgress,
 };
 use crate::services::assessment::record_assessment_submission_score;
 use crate::services::grading::{
@@ -51,19 +50,13 @@ impl ExecuteSubmission {
 
         let cases = if submission.mode == "run" {
             TestCase::query()
-                .filter(
-                    TestCase::challenge_version_id.eq(version.id)
-                        & TestCase::visibility.eq("public"),
-                )
+                .filter(TestCase::challenge_version_id.eq(version.id) & TestCase::visibility.eq("public"))
                 .order_by(TestCase::display_order)
                 .get()
                 .await?
         } else {
             TestCase::query()
-                .filter(
-                    TestCase::challenge_version_id.eq(version.id)
-                        & TestCase::mandatory.eq(true),
-                )
+                .filter(TestCase::challenge_version_id.eq(version.id) & TestCase::mandatory.eq(true))
                 .order_by(TestCase::display_order)
                 .get()
                 .await?
@@ -87,8 +80,7 @@ impl ExecuteSubmission {
         let mut top_error: Option<String> = None;
 
         for (index, case) in cases.iter().enumerate() {
-            let harness =
-                build_javascript_harness(&submission.source, function_name, &case.input_json);
+            let harness = build_javascript_harness(&submission.source, function_name, &case.input_json);
             let outcome = execute_javascript(&judge0, &harness).await;
             let is_public = case.visibility == "public";
 
@@ -203,16 +195,11 @@ impl ExecuteSubmission {
                     max_runtime_ms = merge_max(max_runtime_ms, runtime_ms);
                     max_memory_kb = merge_max(max_memory_kb, memory_kb);
 
-                    let expected_value = serde_json::from_str(&case.expected_json)
-                        .unwrap_or(serde_json::Value::Null);
+                    let expected_value = serde_json::from_str(&case.expected_json).unwrap_or(serde_json::Value::Null);
 
                     match parse_harness_output(&stdout) {
                         Ok(actual_value) => {
-                            let passed = compare_json_values(
-                                &actual_value,
-                                &expected_value,
-                                &version.comparison_mode,
-                            );
+                            let passed = compare_json_values(&actual_value, &expected_value, &version.comparison_mode);
 
                             if passed {
                                 passed_count += 1;
@@ -288,10 +275,7 @@ impl ExecuteSubmission {
     }
 }
 
-async fn finish_custom_run(
-    mut submission: Submission,
-    outcome: RunnerOutcome,
-) -> laravel::Result<()> {
+async fn finish_custom_run(mut submission: Submission, outcome: RunnerOutcome) -> laravel::Result<()> {
     match outcome {
         RunnerOutcome::ServiceUnavailable { message } => {
             update!(submission {
@@ -474,10 +458,7 @@ async fn record_learning_progress(
     }
 
     let existing_review = ReviewItem::query()
-        .filter(
-            ReviewItem::user_id.eq(submission.user_id)
-                & ReviewItem::challenge_version_id.eq(version.id),
-        )
+        .filter(ReviewItem::user_id.eq(submission.user_id) & ReviewItem::challenge_version_id.eq(version.id))
         .first()
         .await?;
 

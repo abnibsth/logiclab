@@ -4,9 +4,7 @@ use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 use serde::Serialize;
 
-use crate::models::{
-    Challenge, ChallengeTopic, ChallengeVersion, Topic, User, UserChallengeProgress,
-};
+use crate::models::{Challenge, ChallengeTopic, ChallengeVersion, Topic, User, UserChallengeProgress};
 
 #[derive(Serialize)]
 struct RoadmapChallenge {
@@ -32,17 +30,13 @@ struct RoadmapChapter {
 
 pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<Page> {
     let topics = Topic::query().order_by(Topic::display_order).get().await?;
-    let topic_name_by_slug: HashMap<String, String> = topics
-        .iter()
-        .map(|t| (t.slug.clone(), t.name.clone()))
-        .collect();
+    let topic_name_by_slug: HashMap<String, String> = topics.iter().map(|t| (t.slug.clone(), t.name.clone())).collect();
 
     let challenges = Challenge::query()
         .filter(Challenge::archived_at.is_null())
         .get()
         .await?;
-    let challenge_by_id: HashMap<u64, Challenge> =
-        challenges.into_iter().map(|c| (c.id, c)).collect();
+    let challenge_by_id: HashMap<u64, Challenge> = challenges.into_iter().map(|c| (c.id, c)).collect();
 
     let versions = ChallengeVersion::query()
         .filter(ChallengeVersion::status.eq("published"))
@@ -56,10 +50,7 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
         latest_by_challenge.entry(v.challenge_id).or_insert(v);
     }
 
-    let version_by_id: HashMap<u64, ChallengeVersion> = latest_by_challenge
-        .into_values()
-        .map(|v| (v.id, v))
-        .collect();
+    let version_by_id: HashMap<u64, ChallengeVersion> = latest_by_challenge.into_values().map(|v| (v.id, v)).collect();
 
     let challenge_topics = ChallengeTopic::all().await?;
     let mut versions_by_topic: HashMap<u64, Vec<u64>> = HashMap::new();
@@ -73,10 +64,7 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
     }
 
     let solved_ids: HashSet<u64> = UserChallengeProgress::query()
-        .filter(
-            UserChallengeProgress::user_id.eq(user.id)
-                & UserChallengeProgress::first_accepted_at.is_not_null(),
-        )
+        .filter(UserChallengeProgress::user_id.eq(user.id) & UserChallengeProgress::first_accepted_at.is_not_null())
         .pluck(UserChallengeProgress::challenge_id)
         .await?
         .into_iter()
@@ -91,12 +79,7 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
                 .map(|arr| {
                     arr.iter()
                         .filter_map(|v| v.as_str())
-                        .map(|slug| {
-                            topic_name_by_slug
-                                .get(slug)
-                                .cloned()
-                                .unwrap_or_else(|| slug.to_owned())
-                        })
+                        .map(|slug| topic_name_by_slug.get(slug).cloned().unwrap_or_else(|| slug.to_owned()))
                         .collect()
                 })
                 .unwrap_or_default();
@@ -123,10 +106,7 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
 
             let completed_count = chapter_challenges.iter().filter(|c| c.solved).count();
             let total_count = chapter_challenges.len();
-            let next_slug = chapter_challenges
-                .iter()
-                .find(|c| !c.solved)
-                .map(|c| c.slug.clone());
+            let next_slug = chapter_challenges.iter().find(|c| !c.solved).map(|c| c.slug.clone());
 
             RoadmapChapter {
                 number: topic.display_order,

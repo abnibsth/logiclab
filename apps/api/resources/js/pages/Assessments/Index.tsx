@@ -55,8 +55,8 @@ export default function AssessmentsIndex({ packs, activeSessionId, sessions }: P
                         Simulasi technical assessment
                     </h1>
                     <p className="mt-1 text-[14px] text-[var(--ll-text-secondary)]">
-                        Batas waktu dikendalikan oleh server dan tetap berjalan meskipun halaman dimuat
-                        ulang. Hint dan editorial dinonaktifkan selama sesi berlangsung.
+                        Batas waktu dikendalikan oleh server dan tetap berjalan meskipun halaman dimuat ulang. Hint dan
+                        editorial dinonaktifkan selama sesi berlangsung.
                     </p>
                 </header>
 
@@ -90,12 +90,10 @@ export default function AssessmentsIndex({ packs, activeSessionId, sessions }: P
                             <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
                                 <div className="space-y-1.5">
                                     <p className="text-[12px] text-[var(--ll-text-secondary)]">
-                                        {pack.role_label} · {pack.question_count} soal ·{' '}
-                                        {pack.duration_minutes} menit · JavaScript
+                                        {pack.role_label} · {pack.question_count} soal · {pack.duration_minutes} menit ·
+                                        JavaScript
                                     </p>
-                                    <h3 className="text-[20px] font-semibold tracking-tight">
-                                        {pack.title}
-                                    </h3>
+                                    <h3 className="text-[20px] font-semibold tracking-tight">{pack.title}</h3>
                                     <p className="max-w-2xl text-[14px] text-[var(--ll-text-secondary)]">
                                         {pack.description}
                                     </p>
@@ -123,8 +121,8 @@ export default function AssessmentsIndex({ packs, activeSessionId, sessions }: P
                             {confirmPackId === pack.id && (
                                 <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-[8px] border border-[var(--ll-border)] bg-[var(--ll-canvas)] p-4 text-[13px]">
                                     <p>
-                                        Batas waktu <strong>{pack.duration_minutes} menit</strong> berjalan
-                                        setelah tes dimulai. Hint dan editorial tidak tersedia di sesi ini.
+                                        Batas waktu <strong>{pack.duration_minutes} menit</strong> berjalan setelah tes
+                                        dimulai. Hint dan editorial tidak tersedia di sesi ini.
                                     </p>
                                     <div className="flex items-center gap-2">
                                         <button
@@ -155,9 +153,7 @@ export default function AssessmentsIndex({ packs, activeSessionId, sessions }: P
                     </h2>
 
                     {sessions.length === 0 ? (
-                        <p className="mt-3 text-[14px] text-[var(--ll-text-secondary)]">
-                            Belum ada riwayat simulasi.
-                        </p>
+                        <p className="mt-3 text-[14px] text-[var(--ll-text-secondary)]">Belum ada riwayat simulasi.</p>
                     ) : (
                         <div className="mt-3 overflow-x-auto rounded-[10px] border border-[var(--ll-border)] bg-[var(--ll-surface)]">
                             <table className="w-full border-collapse text-left text-[14px]">
@@ -178,9 +174,7 @@ export default function AssessmentsIndex({ packs, activeSessionId, sessions }: P
                                                 {row.status}
                                             </td>
                                             <td className="px-4 py-3 font-mono text-[13px]">
-                                                {row.score_percent !== null
-                                                    ? `${row.score_percent}%`
-                                                    : '—'}
+                                                {row.score_percent !== null ? `${row.score_percent}%` : '—'}
                                             </td>
                                             <td className="px-4 py-3 text-[13px] text-[var(--ll-text-secondary)]">
                                                 {row.started_label}

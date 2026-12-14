@@ -59,9 +59,7 @@ export default function ChallengesIndex({ challenges, totalCount, topics, filter
         router.get('/app/challenges', {}, { preserveState: true, replace: true });
     }
 
-    const hasActiveFilters = Boolean(
-        filters.q || filters.topic || filters.difficulty || filters.status,
-    );
+    const hasActiveFilters = Boolean(filters.q || filters.topic || filters.difficulty || filters.status);
 
     return (
         <AppShell title="Daftar soal">
@@ -70,9 +68,7 @@ export default function ChallengesIndex({ challenges, totalCount, topics, filter
             <div className="space-y-6">
                 <header className="flex flex-wrap items-baseline justify-between gap-2">
                     <div>
-                        <h1 className="text-[28px] leading-[1.2] font-semibold tracking-tight">
-                            Daftar soal
-                        </h1>
+                        <h1 className="text-[28px] leading-[1.2] font-semibold tracking-tight">Daftar soal</h1>
                         <p className="mt-1 text-[14px] text-[var(--ll-text-secondary)]">
                             {totalCount} soal tersedia untuk bahasa JavaScript.
                         </p>

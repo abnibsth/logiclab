@@ -29,12 +29,10 @@ export default function ReviewIndex({ due, upcoming }: Props) {
 
             <div className="space-y-8">
                 <header className="border-b border-[var(--ll-border)] pb-5">
-                    <h1 className="text-[28px] leading-[1.2] font-semibold tracking-tight">
-                        Review & pengulangan
-                    </h1>
+                    <h1 className="text-[28px] leading-[1.2] font-semibold tracking-tight">Review & pengulangan</h1>
                     <p className="mt-1 text-[14px] text-[var(--ll-text-secondary)]">
-                        Jadwal pengulangan otomatis (1, 3, 7, 14, 30 hari) berdasarkan hasil submit
-                        mandiri dan soal yang masih gagal.
+                        Jadwal pengulangan otomatis (1, 3, 7, 14, 30 hari) berdasarkan hasil submit mandiri dan soal
+                        yang masih gagal.
                     </p>
                 </header>
 
@@ -68,8 +66,8 @@ export default function ReviewIndex({ due, upcoming }: Props) {
                                                 {item.title}
                                             </Link>
                                             <p className="text-[13px] text-[var(--ll-text-secondary)]">
-                                                {formatDifficulty(item.difficulty)} · {item.reason} · hasil
-                                                terakhir: {status.label} · interval {item.interval_days} hari
+                                                {formatDifficulty(item.difficulty)} · {item.reason} · hasil terakhir:{' '}
+                                                {status.label} · interval {item.interval_days} hari
                                             </p>
                                             {item.note && (
                                                 <p className="mt-1 text-[12px] text-[var(--ll-text-secondary)]">
@@ -114,8 +112,7 @@ export default function ReviewIndex({ due, upcoming }: Props) {
                                             {item.title}
                                         </Link>
                                         <p className="text-[12px] text-[var(--ll-text-secondary)]">
-                                            Interval {item.interval_days} hari · {item.review_count}x review
-                                            mandiri
+                                            Interval {item.interval_days} hari · {item.review_count}x review mandiri
                                         </p>
                                     </div>
                                     <span className="text-[12px] text-[var(--ll-text-secondary)]">

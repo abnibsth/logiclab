@@ -4,9 +4,7 @@ use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 use serde::Serialize;
 
-use crate::models::{
-    ChallengeTopic, ChallengeVersion, ReviewItem, Submission, Topic, User, UserChallengeProgress,
-};
+use crate::models::{ChallengeTopic, ChallengeVersion, ReviewItem, Submission, Topic, User, UserChallengeProgress};
 
 #[derive(Serialize)]
 struct TopicEvidenceRow {
@@ -30,15 +28,11 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
 
     let mut latest_by_challenge: HashMap<u64, ChallengeVersion> = HashMap::new();
     for version in published {
-        latest_by_challenge
-            .entry(version.challenge_id)
-            .or_insert(version);
+        latest_by_challenge.entry(version.challenge_id).or_insert(version);
     }
 
-    let version_by_id: HashMap<u64, ChallengeVersion> = latest_by_challenge
-        .values()
-        .map(|v| (v.id, v.clone()))
-        .collect();
+    let version_by_id: HashMap<u64, ChallengeVersion> =
+        latest_by_challenge.values().map(|v| (v.id, v.clone())).collect();
 
     let challenge_topics = ChallengeTopic::all().await?;
     let mut versions_by_topic: HashMap<u64, Vec<u64>> = HashMap::new();
@@ -55,10 +49,8 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
         .filter(UserChallengeProgress::user_id.eq(user.id))
         .get()
         .await?;
-    let progress_by_challenge: HashMap<u64, UserChallengeProgress> = progress_rows
-        .iter()
-        .map(|p| (p.challenge_id, p.clone()))
-        .collect();
+    let progress_by_challenge: HashMap<u64, UserChallengeProgress> =
+        progress_rows.iter().map(|p| (p.challenge_id, p.clone())).collect();
 
     let review_rows = ReviewItem::query()
         .filter(ReviewItem::user_id.eq(user.id))
@@ -74,10 +66,7 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
         .count()
         .await?;
 
-    let unique_solved = progress_rows
-        .iter()
-        .filter(|p| p.first_accepted_at.is_some())
-        .count();
+    let unique_solved = progress_rows.iter().filter(|p| p.first_accepted_at.is_some()).count();
     let independent_first_solves = progress_rows
         .iter()
         .filter(|p| p.first_accepted_at.is_some() && p.independent_first_solve)

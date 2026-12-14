@@ -77,10 +77,7 @@ export default function Register() {
                                 </div>
 
                                 <div>
-                                    <label
-                                        htmlFor="password_confirmation"
-                                        className="block text-[13px] font-medium"
-                                    >
+                                    <label htmlFor="password_confirmation" className="block text-[13px] font-medium">
                                         Konfirmasi kata sandi
                                     </label>
                                     <input

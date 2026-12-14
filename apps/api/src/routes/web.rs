@@ -2,8 +2,8 @@ use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    admin, assessments, auth, challenges, onboarding, progress, review, roadmap, settings, today,
-    welcome, workspace_actions,
+    admin, assessments, auth, challenges, onboarding, progress, review, roadmap, settings, today, welcome,
+    workspace_actions,
 };
 use crate::http::middleware::require_admin;
 
@@ -38,10 +38,7 @@ pub fn routes(route: &mut Router) {
         route.put("/app/settings", settings::update_settings);
 
         // Same-origin session + CSRF-protected workspace JSON endpoints
-        route.put(
-            "/app/api/drafts/{version_id}/{language}",
-            workspace_actions::save_draft,
-        );
+        route.put("/app/api/drafts/{version_id}/{language}", workspace_actions::save_draft);
         route.post("/app/api/runs", workspace_actions::run_code);
         route.post("/app/api/submissions", workspace_actions::submit_code);
         route.get("/app/api/executions/{id}", workspace_actions::show_execution);
@@ -64,10 +61,7 @@ pub fn routes(route: &mut Router) {
             "/app/api/assessments/{session_id}/submit/{version_id}",
             assessments::submit_answer,
         );
-        route.post(
-            "/app/api/assessments/{session_id}/finish",
-            assessments::finish_session,
-        );
+        route.post("/app/api/assessments/{session_id}/finish", assessments::finish_session);
     });
 
     route

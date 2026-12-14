@@ -15,11 +15,7 @@ pub fn extract_function_name(signature: &str) -> &str {
         .unwrap_or("solution")
 }
 
-pub fn build_javascript_harness(
-    user_source: &str,
-    function_name: &str,
-    input_json: &str,
-) -> String {
+pub fn build_javascript_harness(user_source: &str, function_name: &str, input_json: &str) -> String {
     let encoded_args = serde_json::to_string(input_json).unwrap_or_else(|_| "\"[]\"".to_owned());
 
     format!(
@@ -46,8 +42,7 @@ pub fn parse_harness_output(stdout: &str) -> Result<Value, String> {
         return Err("Fungsi mengembalikan undefined. Pastikan kamu menggunakan return.".to_owned());
     }
 
-    serde_json::from_str::<Value>(line)
-        .map_err(|_| "Output fungsi tidak dapat diserialisasi sebagai JSON.".to_owned())
+    serde_json::from_str::<Value>(line).map_err(|_| "Output fungsi tidak dapat diserialisasi sebagai JSON.".to_owned())
 }
 
 pub fn compare_json_values(actual: &Value, expected: &Value, comparison_mode: &str) -> bool {

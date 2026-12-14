@@ -10,11 +10,7 @@ import {
 } from 'react';
 
 import { apiJson } from '@/lib/csrf';
-import {
-    type SharedProps,
-    formatDifficulty,
-    formatSubmissionStatus,
-} from '@/types/logiclab';
+import { type SharedProps, formatDifficulty, formatSubmissionStatus } from '@/types/logiclab';
 
 interface ExampleItem {
     input: string;
@@ -297,9 +293,7 @@ export default function ChallengeShow({
                         runtime_ms: res.data.runtimeMs,
                         created_label: 'baru saja',
                     };
-                    return exists
-                        ? prev.map((row) => (row.id === res.data.id ? updated : row))
-                        : [updated, ...prev];
+                    return exists ? prev.map((row) => (row.id === res.data.id ? updated : row)) : [updated, ...prev];
                 });
             } catch {
                 setIsExecuting(false);
@@ -443,13 +437,10 @@ export default function ChallengeShow({
     async function handleSaveNote(nextBookmark?: boolean) {
         const targetBookmark = nextBookmark ?? bookmarked;
         setNoteStatus('Menyimpan catatan...');
-        const res = await apiJson<{ content?: string; bookmarked?: boolean }>(
-            `/app/api/notes/${challenge.versionId}`,
-            {
-                method: 'PUT',
-                body: { content: noteContent, bookmarked: targetBookmark },
-            },
-        );
+        const res = await apiJson<{ content?: string; bookmarked?: boolean }>(`/app/api/notes/${challenge.versionId}`, {
+            method: 'PUT',
+            body: { content: noteContent, bookmarked: targetBookmark },
+        });
         if (res.ok) {
             setBookmarked(targetBookmark);
             setNoteStatus('Catatan tersimpan');
@@ -460,8 +451,7 @@ export default function ChallengeShow({
 
     const activeStatusMeta = activeExecution ? formatSubmissionStatus(activeExecution.status) : null;
     const isInfraFailure =
-        activeExecution?.status === 'service_unavailable' ||
-        activeExecution?.status === 'system_error';
+        activeExecution?.status === 'service_unavailable' || activeExecution?.status === 'system_error';
 
     const saveStatusLabel =
         saveState === 'saving'
@@ -488,12 +478,10 @@ export default function ChallengeShow({
                         ← Soal
                     </Link>
                     <div className="min-w-0">
-                        <h1 className="truncate text-[15px] font-semibold tracking-tight">
-                            {challenge.title}
-                        </h1>
+                        <h1 className="truncate text-[15px] font-semibold tracking-tight">{challenge.title}</h1>
                         <p className="hidden text-[12px] text-[var(--ll-text-secondary)] sm:block">
-                            {challenge.topic} · {formatDifficulty(challenge.difficulty)} · v
-                            {challenge.version} · {challenge.hiddenTestCount} hidden case
+                            {challenge.topic} · {formatDifficulty(challenge.difficulty)} · v{challenge.version} ·{' '}
+                            {challenge.hiddenTestCount} hidden case
                         </p>
                     </div>
                 </div>
@@ -556,8 +544,8 @@ export default function ChallengeShow({
                     className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--ll-border)] bg-[var(--ll-muted)] px-4 py-2 text-[13px]"
                 >
                     <span className="text-[var(--ll-warning)]">
-                        Draft di server berubah (revisi {conflictPayload.latestRevision}). Pilih aksi
-                        agar perubahan tidak saling menimpa.
+                        Draft di server berubah (revisi {conflictPayload.latestRevision}). Pilih aksi agar perubahan
+                        tidak saling menimpa.
                     </span>
                     <div className="flex items-center gap-2">
                         <button
@@ -634,9 +622,7 @@ export default function ChallengeShow({
                                         {challenge.functionSignature}
                                     </code>
                                     {challenge.isSolved && (
-                                        <span className="font-medium text-[var(--ll-success)]">
-                                            ✓ Sudah selesai
-                                        </span>
+                                        <span className="font-medium text-[var(--ll-success)]">✓ Sudah selesai</span>
                                     )}
                                 </div>
 
@@ -653,15 +639,11 @@ export default function ChallengeShow({
                                                 className="rounded-[8px] border border-[var(--ll-border)] bg-[var(--ll-canvas)] p-3.5 text-[13px]"
                                             >
                                                 <p>
-                                                    <span className="text-[var(--ll-text-secondary)]">
-                                                        Input:{' '}
-                                                    </span>
+                                                    <span className="text-[var(--ll-text-secondary)]">Input: </span>
                                                     <code className="font-mono">{ex.input}</code>
                                                 </p>
                                                 <p className="mt-1">
-                                                    <span className="text-[var(--ll-text-secondary)]">
-                                                        Output:{' '}
-                                                    </span>
+                                                    <span className="text-[var(--ll-text-secondary)]">Output: </span>
                                                     <code className="font-mono">{ex.output}</code>
                                                 </p>
                                                 {ex.explanation && (
@@ -743,8 +725,8 @@ export default function ChallengeShow({
                                     ) : confirmEditorial ? (
                                         <div className="mt-2.5 rounded-[8px] border border-[var(--ll-border)] bg-[var(--ll-muted)] p-3.5 text-[13px]">
                                             <p>
-                                                Membuka editorial sebelum soal lolos akan mengecualikan
-                                                percobaan pertama ini dari hitungan selesai mandiri.
+                                                Membuka editorial sebelum soal lolos akan mengecualikan percobaan
+                                                pertama ini dari hitungan selesai mandiri.
                                             </p>
                                             <div className="mt-3 flex gap-2">
                                                 <button
@@ -800,9 +782,7 @@ export default function ChallengeShow({
                                                     className="flex items-center justify-between py-3 text-[13px]"
                                                 >
                                                     <div>
-                                                        <p className={`font-medium ${toneClass}`}>
-                                                            {meta.label}
-                                                        </p>
+                                                        <p className={`font-medium ${toneClass}`}>{meta.label}</p>
                                                         <p className="text-[12px] text-[var(--ll-text-secondary)]">
                                                             {sub.mode === 'submit' ? 'Submit' : 'Run'} ·{' '}
                                                             {sub.passed_count}/{sub.total_count} kasus ·{' '}
@@ -883,18 +863,14 @@ export default function ChallengeShow({
                         }`}
                     >
                         <div className="flex items-center gap-3">
-                            <span className="font-mono text-[var(--ll-editor-text)]">
-                                {template.filename}
-                            </span>
+                            <span className="font-mono text-[var(--ll-editor-text)]">{template.filename}</span>
                             <span>JavaScript ({template.pinnedRuntime})</span>
                         </div>
                         <div className="flex items-center gap-3">
                             <span className="hidden sm:inline">Ctrl+Enter Run · Esc keluar editor</span>
                             <button
                                 type="button"
-                                onClick={() =>
-                                    setEditorFontSize((s) => (s === 14 ? 16 : s === 16 ? 13 : 14))
-                                }
+                                onClick={() => setEditorFontSize((s) => (s === 14 ? 16 : s === 16 ? 13 : 14))}
                                 className="rounded border border-[var(--ll-editor-border)] px-2 py-0.5 hover:text-[var(--ll-editor-text)]"
                             >
                                 {editorFontSize}px
@@ -911,11 +887,7 @@ export default function ChallengeShow({
                                     >
                                         Ya, reset
                                     </button>
-                                    <button
-                                        type="button"
-                                        onClick={() => setConfirmReset(false)}
-                                        className="underline"
-                                    >
+                                    <button type="button" onClick={() => setConfirmReset(false)} className="underline">
                                         Batal
                                     </button>
                                 </span>
@@ -932,11 +904,7 @@ export default function ChallengeShow({
                     </div>
 
                     {/* Code textarea */}
-                    <div
-                        className={`min-h-0 flex-1 ${
-                            mobileTab === 'output' ? 'hidden lg:block' : 'block'
-                        }`}
-                    >
+                    <div className={`min-h-0 flex-1 ${mobileTab === 'output' ? 'hidden lg:block' : 'block'}`}>
                         <label htmlFor="code-editor" className="sr-only">
                             Editor kode {template.filename}
                         </label>
@@ -996,10 +964,7 @@ export default function ChallengeShow({
                             )}
                         </div>
 
-                        <div
-                            aria-live="polite"
-                            className="min-h-0 flex-1 overflow-y-auto p-4 text-[13px]"
-                        >
+                        <div aria-live="polite" className="min-h-0 flex-1 overflow-y-auto p-4 text-[13px]">
                             {consoleTab === 'tests' ? (
                                 <div className="space-y-3">
                                     <div className="flex items-center gap-2 text-[12px]">
@@ -1069,9 +1034,8 @@ export default function ChallengeShow({
 
                                     {!activeExecution && !executionError && (
                                         <p className="text-[var(--ll-editor-secondary)]">
-                                            Klik <strong>Run code</strong> untuk menguji test case publik,
-                                            atau <strong>Submit</strong> untuk penilaian penuh termasuk
-                                            hidden test case.
+                                            Klik <strong>Run code</strong> untuk menguji test case publik, atau{' '}
+                                            <strong>Submit</strong> untuk penilaian penuh termasuk hidden test case.
                                         </p>
                                     )}
 
@@ -1098,9 +1062,7 @@ export default function ChallengeShow({
                                                 {isInfraFailure && (
                                                     <button
                                                         type="button"
-                                                        onClick={() =>
-                                                            void handleExecute(lastActionMode)
-                                                        }
+                                                        onClick={() => void handleExecute(lastActionMode)}
                                                         className="rounded border border-[var(--ll-editor-border)] px-3 py-1 text-[12px] text-[var(--ll-editor-text)]"
                                                     >
                                                         Coba lagi

@@ -71,11 +71,7 @@ pub async fn save_draft(
     let _version = ChallengeVersion::find_or_fail(version_id).await?;
 
     let existing = Draft::query()
-        .filter(
-            Draft::user_id.eq(user.id)
-                & Draft::challenge_version_id.eq(version_id)
-                & Draft::language.eq(&language),
-        )
+        .filter(Draft::user_id.eq(user.id) & Draft::challenge_version_id.eq(version_id) & Draft::language.eq(&language))
         .first()
         .await?;
 
@@ -142,16 +138,9 @@ pub async fn submit_code(
     enqueue_execution(user, input, "submit").await
 }
 
-async fn enqueue_execution(
-    user: User,
-    input: ExecuteCodeInput,
-    mode: &str,
-) -> laravel::Result<Response> {
+async fn enqueue_execution(user: User, input: ExecuteCodeInput, mode: &str) -> laravel::Result<Response> {
     let version = ChallengeVersion::query()
-        .filter(
-            ChallengeVersion::id.eq(input.challenge_version_id)
-                & ChallengeVersion::status.eq("published"),
-        )
+        .filter(ChallengeVersion::id.eq(input.challenge_version_id) & ChallengeVersion::status.eq("published"))
         .first_or_fail()
         .await?;
 
@@ -210,9 +199,7 @@ async fn enqueue_execution(
     .dispatch()
     .await?;
 
-    let refreshed = Submission::find(submission.id)
-        .await?
-        .unwrap_or(submission);
+    let refreshed = Submission::find(submission.id).await?.unwrap_or(submission);
 
     Ok((
         StatusCode::ACCEPTED,
@@ -252,11 +239,7 @@ pub async fn show_execution(
                 outcome: row.outcome,
                 runtime_ms: row.runtime_ms,
                 actual: if is_public { row.sanitized_actual } else { None },
-                expected: if is_public {
-                    row.sanitized_expected
-                } else {
-                    None
-                },
+                expected: if is_public { row.sanitized_expected } else { None },
                 stderr: if is_public { row.sanitized_stderr } else { None },
             }
         })
@@ -315,10 +298,7 @@ pub async fn unlock_hint(
     if level > 1 {
         let prev_key = format!("hint:{version_id}:{}", level - 1);
         let prev_unlocked = LearningEvent::query()
-            .filter(
-                LearningEvent::user_id.eq(user.id)
-                    & LearningEvent::dedupe_key.eq(prev_key.as_str()),
-            )
+            .filter(LearningEvent::user_id.eq(user.id) & LearningEvent::dedupe_key.eq(prev_key.as_str()))
             .exists()
             .await?;
 

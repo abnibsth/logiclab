@@ -37,12 +37,10 @@ export default function AdminChallenges({ versions, topics }: Props) {
 
             <div className="space-y-10">
                 <header className="border-b border-[var(--ll-border)] pb-5">
-                    <h1 className="text-[28px] leading-[1.2] font-semibold tracking-tight">
-                        Manajemen versi soal
-                    </h1>
+                    <h1 className="text-[28px] leading-[1.2] font-semibold tracking-tight">Manajemen versi soal</h1>
                     <p className="mt-1 text-[14px] text-[var(--ll-text-secondary)]">
-                        Setiap perubahan konten membuat versi baru. Versi terbit bersifat immutable agar
-                        riwayat percobaan tetap dapat direproduksi.
+                        Setiap perubahan konten membuat versi baru. Versi terbit bersifat immutable agar riwayat
+                        percobaan tetap dapat direproduksi.
                     </p>
                 </header>
 
@@ -119,9 +117,7 @@ export default function AdminChallenges({ versions, topics }: Props) {
                     >
                         {({ errors, processing }) => (
                             <>
-                                {errors.publish && (
-                                    <p className="text-[var(--ll-error)]">{errors.publish}</p>
-                                )}
+                                {errors.publish && <p className="text-[var(--ll-error)]">{errors.publish}</p>}
                                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                                     <div>
                                         <label htmlFor="slug" className="block font-medium">
@@ -135,9 +131,7 @@ export default function AdminChallenges({ versions, topics }: Props) {
                                             className="mt-1 w-full rounded-md border border-[var(--ll-outline)] px-3 py-2 font-mono"
                                         />
                                         {errors.slug && (
-                                            <p className="mt-1 text-[12px] text-[var(--ll-error)]">
-                                                {errors.slug}
-                                            </p>
+                                            <p className="mt-1 text-[12px] text-[var(--ll-error)]">{errors.slug}</p>
                                         )}
                                     </div>
                                     <div>
@@ -298,10 +292,7 @@ export default function AdminChallenges({ versions, topics }: Props) {
                                         )}
                                     </div>
                                     <div>
-                                        <label
-                                            htmlFor="public_expected_json"
-                                            className="block font-medium"
-                                        >
+                                        <label htmlFor="public_expected_json" className="block font-medium">
                                             Public expected JSON
                                         </label>
                                         <input
@@ -333,10 +324,7 @@ export default function AdminChallenges({ versions, topics }: Props) {
                                         )}
                                     </div>
                                     <div>
-                                        <label
-                                            htmlFor="hidden_expected_json"
-                                            className="block font-medium"
-                                        >
+                                        <label htmlFor="hidden_expected_json" className="block font-medium">
                                             Hidden expected JSON
                                         </label>
                                         <input

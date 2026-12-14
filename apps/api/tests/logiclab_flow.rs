@@ -50,10 +50,7 @@ async fn learner_can_register_onboard_and_open_challenges_without_leaking_hidden
         .assert_ok()
         .assert_see("FizzBuzz");
 
-    let workspace = app
-        .get("/app/challenges/fizzbuzz")
-        .with_cookies_from(&response)
-        .await;
+    let workspace = app.get("/app/challenges/fizzbuzz").with_cookies_from(&response).await;
 
     workspace
         .assert_ok()
@@ -140,8 +137,7 @@ async fn unconfigured_runner_reports_service_unavailable_without_penalizing_prog
         .assert_ok()
         .assert_json(json!({ "status": "service_unavailable" }));
 
-    let progress = UserChallengeProgress::first_where(UserChallengeProgress::user_id.eq(user.id))
-        .await?;
+    let progress = UserChallengeProgress::first_where(UserChallengeProgress::user_id.eq(user.id)).await?;
     assert!(progress.is_none(), "infra failure must not record failed solve");
 
     Ok(())
@@ -199,10 +195,7 @@ async fn submit_grades_deterministically_updates_progress_and_protects_hidden_ca
     }));
 
     let cases = exec_res.json()["cases"].as_array().cloned().unwrap();
-    let hidden_cases: Vec<_> = cases
-        .iter()
-        .filter(|c| c["visibility"] == "hidden")
-        .collect();
+    let hidden_cases: Vec<_> = cases.iter().filter(|c| c["visibility"] == "hidden").collect();
     assert_eq!(hidden_cases.len(), 3);
     for hidden in hidden_cases {
         assert!(hidden["actual"].is_null());
@@ -212,20 +205,17 @@ async fn submit_grades_deterministically_updates_progress_and_protects_hidden_ca
 
     // Progress and 3-day spaced-repetition review scheduled
     let progress = UserChallengeProgress::first_where(
-        UserChallengeProgress::user_id.eq(learner_a.id)
-            & UserChallengeProgress::challenge_id.eq(challenge.id),
+        UserChallengeProgress::user_id.eq(learner_a.id) & UserChallengeProgress::challenge_id.eq(challenge.id),
     )
     .await?
     .expect("progress created");
     assert!(progress.first_accepted_at.is_some());
     assert!(progress.independent_first_solve);
 
-    let review = ReviewItem::first_where(
-        ReviewItem::user_id.eq(learner_a.id)
-            & ReviewItem::challenge_version_id.eq(version.id),
-    )
-    .await?
-    .expect("review item created");
+    let review =
+        ReviewItem::first_where(ReviewItem::user_id.eq(learner_a.id) & ReviewItem::challenge_version_id.eq(version.id))
+            .await?
+            .expect("review item created");
     assert_eq!(review.interval_days, 3);
 
     // IDOR check: another user cannot read Learner A's execution
@@ -238,9 +228,7 @@ async fn submit_grades_deterministically_updates_progress_and_protects_hidden_ca
 }
 
 #[laravel::test]
-async fn hints_unlock_sequentially_and_admin_routes_enforce_role(
-    app: Application,
-) -> laravel::Result<()> {
+async fn hints_unlock_sequentially_and_admin_routes_enforce_role(app: Application) -> laravel::Result<()> {
     app.seed(seeders::curriculum).await;
     let learner = User::factory().create().await?;
     let admin = User::factory().admin().create().await?;
@@ -273,10 +261,7 @@ async fn hints_unlock_sequentially_and_admin_routes_enforce_role(
         .acting_as(&learner)
         .await
         .assert_forbidden();
-    app.get("/admin/challenges")
-        .acting_as(&admin)
-        .await
-        .assert_ok();
+    app.get("/admin/challenges").acting_as(&admin).await.assert_ok();
 
     Ok(())
 }

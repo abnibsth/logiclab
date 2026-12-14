@@ -112,10 +112,9 @@ export default function AssessmentSessionPage({ session, questions }: Props) {
     const handleFinish = useCallback(async () => {
         if (finishing) return;
         setFinishing(true);
-        const res = await apiJson<{ redirectUrl?: string }>(
-            `/app/api/assessments/${session.id}/finish`,
-            { method: 'POST' },
-        );
+        const res = await apiJson<{ redirectUrl?: string }>(`/app/api/assessments/${session.id}/finish`, {
+            method: 'POST',
+        });
         router.visit(res.data.redirectUrl ?? `/app/results/${session.id}`);
     }, [finishing, session.id]);
 
@@ -314,9 +313,7 @@ export default function AssessmentSessionPage({ session, questions }: Props) {
                 </div>
 
                 <div className="flex items-center gap-4">
-                    <span className="hidden text-[12px] text-[var(--ll-text-secondary)] sm:inline">
-                        {saveStatus}
-                    </span>
+                    <span className="hidden text-[12px] text-[var(--ll-text-secondary)] sm:inline">{saveStatus}</span>
 
                     <div
                         className={`flex items-center gap-1.5 rounded-md border px-3 py-1 font-mono text-[14px] font-semibold ${
@@ -367,11 +364,12 @@ export default function AssessmentSessionPage({ session, questions }: Props) {
                 <div className="flex flex-wrap items-center gap-2">
                     {questions.map((q, idx) => {
                         const ans = answers[q.versionId];
-                        const stateLabel = ans.submittedCount > 0
-                            ? 'Terkumpul'
-                            : ans.source.trim() !== q.starterCode.trim()
-                              ? 'Draft'
-                              : 'Belum';
+                        const stateLabel =
+                            ans.submittedCount > 0
+                                ? 'Terkumpul'
+                                : ans.source.trim() !== q.starterCode.trim()
+                                  ? 'Draft'
+                                  : 'Belum';
                         return (
                             <button
                                 key={q.versionId}
@@ -442,9 +440,7 @@ export default function AssessmentSessionPage({ session, questions }: Props) {
 
                     <div className="mt-5">
                         <h2 className="text-[13px] font-semibold">Batasan</h2>
-                        <p className="mt-1 text-[13px] text-[var(--ll-text-secondary)]">
-                            {activeQuestion.constraints}
-                        </p>
+                        <p className="mt-1 text-[13px] text-[var(--ll-text-secondary)]">{activeQuestion.constraints}</p>
                     </div>
                 </section>
 
@@ -485,22 +481,18 @@ export default function AssessmentSessionPage({ session, questions }: Props) {
                         aria-live="polite"
                         className="h-36 shrink-0 overflow-y-auto border-t border-[var(--ll-editor-border)] bg-[var(--ll-editor-surface)] p-4 text-[13px]"
                     >
-                        {execMessage && (
-                            <p className="text-[var(--ll-editor-warning)]">{execMessage}</p>
-                        )}
+                        {execMessage && <p className="text-[var(--ll-editor-warning)]">{execMessage}</p>}
                         {!lastExec && !execMessage && (
                             <p className="text-[var(--ll-editor-secondary)]">
-                                Klik <strong>Run publik</strong> untuk cek cepat, atau{' '}
-                                <strong>Submit jawaban</strong> agar solusi tercatat sebagai kandidat nilai
-                                terbaik sebelum waktu habis.
+                                Klik <strong>Run publik</strong> untuk cek cepat, atau <strong>Submit jawaban</strong>{' '}
+                                agar solusi tercatat sebagai kandidat nilai terbaik sebelum waktu habis.
                             </p>
                         )}
                         {lastExec && statusMeta && (
                             <div className="space-y-1.5">
                                 <p className="font-medium">
                                     {statusMeta.label}
-                                    {lastExec.totalCount > 0 &&
-                                    lastExec.status !== 'service_unavailable'
+                                    {lastExec.totalCount > 0 && lastExec.status !== 'service_unavailable'
                                         ? ` (${lastExec.passedCount}/${lastExec.totalCount} test case)`
                                         : ''}
                                 </p>

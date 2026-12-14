@@ -1,11 +1,7 @@
 import { Head, Link, usePage } from '@inertiajs/react';
 
 import { AppShell } from '@/layouts/AppShell';
-import {
-    type SharedProps,
-    formatDifficulty,
-    formatSubmissionStatus,
-} from '@/types/logiclab';
+import { type SharedProps, formatDifficulty, formatSubmissionStatus } from '@/types/logiclab';
 
 interface NextAction {
     kind: string;
@@ -69,9 +65,7 @@ export default function TodayShow({
             <div className="space-y-8">
                 <header className="flex flex-wrap items-baseline justify-between gap-4 border-b border-[var(--ll-border)] pb-5">
                     <div>
-                        <h1 className="text-[28px] leading-[1.2] font-semibold tracking-tight">
-                            Latihan hari ini
-                        </h1>
+                        <h1 className="text-[28px] leading-[1.2] font-semibold tracking-tight">Latihan hari ini</h1>
                         <p className="mt-1 text-[14px] text-[var(--ll-text-secondary)]">
                             Target harian {dailyBudgetMinutes} menit · {summary.uniqueSolved} dari{' '}
                             {summary.totalPublished} soal terselesaikan ({summary.independentSolved} mandiri).
@@ -92,13 +86,10 @@ export default function TodayShow({
                         role="status"
                         className="rounded-[8px] border border-[var(--ll-border)] bg-[var(--ll-muted)] px-4 py-3 text-[13px] text-[var(--ll-text)]"
                     >
-                        <span className="font-medium text-[var(--ll-warning)]">
-                            Layanan eksekusi kode belum aktif.
-                        </span>{' '}
-                        Kamu tetap dapat membaca soal, menulis draft, menyimpan catatan, dan meninjau
-                        roadmap. Atur <code className="font-mono text-[12px]">JUDGE0_URL</code> di{' '}
-                        <code className="font-mono text-[12px]">.env</code> untuk menjalankan kode secara
-                        terisolasi.
+                        <span className="font-medium text-[var(--ll-warning)]">Layanan eksekusi kode belum aktif.</span>{' '}
+                        Kamu tetap dapat membaca soal, menulis draft, menyimpan catatan, dan meninjau roadmap. Atur{' '}
+                        <code className="font-mono text-[12px]">JUDGE0_URL</code> di{' '}
+                        <code className="font-mono text-[12px]">.env</code> untuk menjalankan kode secara terisolasi.
                     </div>
                 )}
 
@@ -115,12 +106,8 @@ export default function TodayShow({
                                     {nextAction.topic} · {formatDifficulty(nextAction.difficulty)} · ~
                                     {nextAction.estimated_minutes} menit
                                 </p>
-                                <h3 className="text-[20px] font-semibold tracking-tight">
-                                    {nextAction.title}
-                                </h3>
-                                <p className="text-[14px] text-[var(--ll-text-secondary)]">
-                                    {nextAction.reason}
-                                </p>
+                                <h3 className="text-[20px] font-semibold tracking-tight">{nextAction.title}</h3>
+                                <p className="text-[14px] text-[var(--ll-text-secondary)]">{nextAction.reason}</p>
                             </div>
                             <Link
                                 href={`/app/challenges/${nextAction.slug}`}
@@ -139,8 +126,7 @@ export default function TodayShow({
                                 Semua soal terbit saat ini sudah selesai dikerjakan.
                             </p>
                             <p className="mt-1 text-[14px] text-[var(--ll-text-secondary)]">
-                                Buka daftar soal atau halaman review untuk mengulang soal tanpa melihat
-                                solusi.
+                                Buka daftar soal atau halaman review untuk mengulang soal tanpa melihat solusi.
                             </p>
                             <Link
                                 href="/app/challenges"
@@ -174,10 +160,7 @@ export default function TodayShow({
                         ) : (
                             <ul className="divide-y divide-[var(--ll-border)]">
                                 {dueReviews.map((item) => (
-                                    <li
-                                        key={item.slug}
-                                        className="flex items-center justify-between gap-4 py-3.5"
-                                    >
+                                    <li key={item.slug} className="flex items-center justify-between gap-4 py-3.5">
                                         <div className="min-w-0">
                                             <Link
                                                 href={`/app/challenges/${item.slug}`}
@@ -233,10 +216,7 @@ export default function TodayShow({
                                                 : 'text-[var(--ll-text-secondary)]';
 
                                     return (
-                                        <li
-                                            key={attempt.id}
-                                            className="flex items-center justify-between gap-4 py-3.5"
-                                        >
+                                        <li key={attempt.id} className="flex items-center justify-between gap-4 py-3.5">
                                             <div className="min-w-0">
                                                 <Link
                                                     href={`/app/challenges/${attempt.slug}`}

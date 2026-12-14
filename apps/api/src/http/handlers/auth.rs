@@ -62,10 +62,7 @@ pub async fn show_register() -> Page {
     inertia::render("Auth/Register", props! {})
 }
 
-pub async fn register(
-    auth: Auth<User>,
-    Valid(input): Valid<RegisterInput>,
-) -> laravel::Result<Redirect> {
+pub async fn register(auth: Auth<User>, Valid(input): Valid<RegisterInput>) -> laravel::Result<Redirect> {
     let user = create!(User {
         name: &input.name,
         email: &input.email,

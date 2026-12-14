@@ -42,9 +42,8 @@ export default function OnboardingShow({ initial, diagnosticItems }: Props) {
                         Atur fokus latihan kamu
                     </h1>
                     <p className="mt-2 text-[14px] text-[var(--ll-text-secondary)]">
-                        Pengaturan ini menentukan rekomendasi soal harian dan jadwal review. Kamu juga
-                        bisa mengambil diagnostik singkat 5 butir (opsional) atau langsung mulai jalur
-                        fondasi.
+                        Pengaturan ini menentukan rekomendasi soal harian dan jadwal review. Kamu juga bisa mengambil
+                        diagnostik singkat 5 butir (opsional) atau langsung mulai jalur fondasi.
                     </p>
 
                     <Form action="/onboarding" method="post" className="mt-6 space-y-5">
@@ -65,17 +64,12 @@ export default function OnboardingShow({ initial, diagnosticItems }: Props) {
                                         <option value="student">Mahasiswa / Persiapan Magang</option>
                                     </select>
                                     {errors.target_role && (
-                                        <p className="mt-1 text-[12px] text-[var(--ll-error)]">
-                                            {errors.target_role}
-                                        </p>
+                                        <p className="mt-1 text-[12px] text-[var(--ll-error)]">{errors.target_role}</p>
                                     )}
                                 </div>
 
                                 <div>
-                                    <label
-                                        htmlFor="preferred_language"
-                                        className="block text-[13px] font-medium"
-                                    >
+                                    <label htmlFor="preferred_language" className="block text-[13px] font-medium">
                                         Bahasa latihan
                                     </label>
                                     <select
@@ -90,10 +84,7 @@ export default function OnboardingShow({ initial, diagnosticItems }: Props) {
 
                                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                                     <div>
-                                        <label
-                                            htmlFor="daily_budget_minutes"
-                                            className="block text-[13px] font-medium"
-                                        >
+                                        <label htmlFor="daily_budget_minutes" className="block text-[13px] font-medium">
                                             Durasi harian
                                         </label>
                                         <select
@@ -109,10 +100,7 @@ export default function OnboardingShow({ initial, diagnosticItems }: Props) {
                                     </div>
 
                                     <div>
-                                        <label
-                                            htmlFor="experience_level"
-                                            className="block text-[13px] font-medium"
-                                        >
+                                        <label htmlFor="experience_level" className="block text-[13px] font-medium">
                                             Pengalaman coding
                                         </label>
                                         <select
@@ -140,9 +128,7 @@ export default function OnboardingShow({ initial, diagnosticItems }: Props) {
                                         className="mt-1.5 w-full rounded-md border border-[var(--ll-outline)] bg-[var(--ll-surface)] px-3 py-2 text-[14px]"
                                     />
                                     {errors.timezone && (
-                                        <p className="mt-1 text-[12px] text-[var(--ll-error)]">
-                                            {errors.timezone}
-                                        </p>
+                                        <p className="mt-1 text-[12px] text-[var(--ll-error)]">{errors.timezone}</p>
                                     )}
                                 </div>
 

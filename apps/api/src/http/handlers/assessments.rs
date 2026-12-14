@@ -8,8 +8,8 @@ use serde_json::{Value, json};
 
 use crate::jobs::ExecuteSubmission;
 use crate::models::{
-    AssessmentAnswer, AssessmentPack, AssessmentPackItem, AssessmentSession, Challenge,
-    ChallengeTopic, ChallengeVersion, LanguageTemplate, Submission, TestCase, Topic, User,
+    AssessmentAnswer, AssessmentPack, AssessmentPackItem, AssessmentSession, Challenge, ChallengeTopic,
+    ChallengeVersion, LanguageTemplate, Submission, TestCase, Topic, User,
 };
 use crate::services::assessment::finalize_session;
 
@@ -63,8 +63,7 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
         .get()
         .await?;
 
-    let pack_title_by_id: HashMap<u64, String> =
-        packs.iter().map(|p| (p.id, p.title.clone())).collect();
+    let pack_title_by_id: HashMap<u64, String> = packs.iter().map(|p| (p.id, p.title.clone())).collect();
 
     let all_items = AssessmentPackItem::all().await?;
     let mut item_counts: HashMap<(u64, i32), usize> = HashMap::new();
@@ -77,10 +76,7 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
     let pack_rows: Vec<PackSummary> = packs
         .into_iter()
         .map(|p| {
-            let count = item_counts
-                .get(&(p.id, p.published_version))
-                .copied()
-                .unwrap_or(0);
+            let count = item_counts.get(&(p.id, p.published_version)).copied().unwrap_or(0);
             PackSummary {
                 id: p.id,
                 slug: p.slug,
@@ -145,9 +141,7 @@ pub async fn start_session(
 
     // Enforce max 1 active session per user (idempotent redirect if one exists)
     let existing_active = AssessmentSession::query()
-        .filter(
-            AssessmentSession::user_id.eq(user.id) & AssessmentSession::status.eq("active"),
-        )
+        .filter(AssessmentSession::user_id.eq(user.id) & AssessmentSession::status.eq("active"))
         .first()
         .await?;
 
@@ -243,10 +237,7 @@ pub async fn show_session(
         .filter(AssessmentAnswer::assessment_session_id.eq(session.id))
         .get()
         .await?;
-    let answer_map: HashMap<u64, AssessmentAnswer> = answers
-        .into_iter()
-        .map(|a| (a.challenge_version_id, a))
-        .collect();
+    let answer_map: HashMap<u64, AssessmentAnswer> = answers.into_iter().map(|a| (a.challenge_version_id, a)).collect();
 
     let topics = Topic::all().await?;
     let topic_by_id: HashMap<u64, String> = topics.into_iter().map(|t| (t.id, t.name)).collect();
@@ -270,18 +261,12 @@ pub async fn show_session(
             .map(|c| c.slug)
             .unwrap_or_default();
         let template = LanguageTemplate::query()
-            .filter(
-                LanguageTemplate::challenge_version_id.eq(version.id)
-                    & LanguageTemplate::language.eq("javascript"),
-            )
+            .filter(LanguageTemplate::challenge_version_id.eq(version.id) & LanguageTemplate::language.eq("javascript"))
             .first()
             .await?;
 
         let public_tests: Vec<Value> = TestCase::query()
-            .filter(
-                TestCase::challenge_version_id.eq(version.id)
-                    & TestCase::visibility.eq("public"),
-            )
+            .filter(TestCase::challenge_version_id.eq(version.id) & TestCase::visibility.eq("public"))
             .order_by(TestCase::display_order)
             .get()
             .await?
@@ -297,10 +282,7 @@ pub async fn show_session(
             .collect();
 
         let answer = answer_map.get(&version.id);
-        let starter = template
-            .as_ref()
-            .map(|t| t.starter_code.clone())
-            .unwrap_or_default();
+        let starter = template.as_ref().map(|t| t.starter_code.clone()).unwrap_or_default();
 
         questions.push(json!({
             "order": item.display_order,
@@ -488,9 +470,7 @@ pub async fn submit_answer(
     .dispatch()
     .await?;
 
-    let refreshed = Submission::find(submission.id)
-        .await?
-        .unwrap_or(submission);
+    let refreshed = Submission::find(submission.id).await?.unwrap_or(submission);
 
     Ok((
         StatusCode::ACCEPTED,
