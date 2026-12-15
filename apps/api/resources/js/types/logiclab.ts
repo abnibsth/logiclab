@@ -18,6 +18,10 @@ export interface SharedProps {
     [key: string]: unknown;
 }
 
+export function formatChallengeNumber(number: number): string {
+    return String(number).padStart(2, '0');
+}
+
 export function formatDifficulty(difficulty: string): string {
     switch (difficulty) {
         case 'beginner':
@@ -31,6 +35,41 @@ export function formatDifficulty(difficulty: string): string {
         default:
             return difficulty;
     }
+}
+
+export function formatTargetRole(role: string | null): string {
+    switch (role) {
+        case 'backend_developer':
+            return 'Backend Developer';
+        case 'fullstack_developer':
+            return 'Fullstack Developer';
+        case 'frontend_developer':
+            return 'Frontend Developer';
+        case 'interview_prep':
+            return 'Persiapan Interview';
+        case 'student':
+            return 'Mahasiswa & Dasar Logika';
+        default:
+            return 'Jalur Pemrograman Umum';
+    }
+}
+
+export function formatIndonesianDate(isoDate: string): string {
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate);
+    if (!match) {
+        return isoDate;
+    }
+    const year = Number(match[1]);
+    const monthIndex = Number(match[2]) - 1;
+    const day = Number(match[3]);
+    const utcDate = new Date(Date.UTC(year, monthIndex, day));
+
+    const days = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+
+    const dayName = days[utcDate.getUTCDay()] ?? '';
+    const monthName = months[monthIndex] ?? '';
+    return `${dayName}, ${day} ${monthName} ${year}`;
 }
 
 export function formatSubmissionStatus(status: string): {
@@ -69,8 +108,9 @@ export function formatChallengeStatus(status: string): string {
             return 'Selesai';
         case 'reviewed':
             return 'Sudah diulang';
+        case 'in_progress':
         case 'attempted':
-            return 'Pernah dicoba';
+            return 'Sedang dikerjakan';
         default:
             return 'Belum dicoba';
     }

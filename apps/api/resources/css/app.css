@@ -43,10 +43,21 @@
         font-family: var(--font-sans);
         color: var(--ll-text);
         background-color: var(--ll-canvas);
+        font-synthesis-weight: none;
+    }
+
+    ::selection {
+        background-color: #1b1b1b;
+        color: #ffffff;
     }
 
     :focus-visible {
         outline: 2px solid var(--ll-focus);
+        outline-offset: 2px;
+    }
+
+    .ll-dark-surface :focus-visible {
+        outline: 2px solid var(--ll-editor-focus);
         outline-offset: 2px;
     }
 

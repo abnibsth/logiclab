@@ -266,3 +266,70 @@ async fn hints_unlock_sequentially_and_admin_routes_enforce_role(app: Applicatio
 
     Ok(())
 }
+
+#[laravel::test(app = app_without_judge0)]
+async fn learner_dashboard_hides_env_details_keeps_draft_status_consistent_and_paginates(
+    app: Application,
+) -> laravel::Result<()> {
+    app.seed(seeders::curriculum).await;
+    let user = User::factory().create().await?;
+
+    // Today page must not leak technical env configuration details when runner is offline.
+    app.get("/app")
+        .acting_as(&user)
+        .await
+        .assert_ok()
+        .assert_see("Odd or Even")
+        .assert_dont_see("JUDGE0_URL")
+        .assert_dont_see(".env");
+
+    // Challenge list page 1 and page 2 paginate the 40 seeded challenges (15 per page).
+    app.get("/app/challenges")
+        .acting_as(&user)
+        .await
+        .assert_ok()
+        .assert_see("Odd or Even")
+        .assert_see("\"totalPages\":3")
+        .assert_see("\"totalFiltered\":40");
+
+    app.get("/app/challenges?page=2")
+        .acting_as(&user)
+        .await
+        .assert_ok()
+        .assert_see("\"currentPage\":2")
+        .assert_see("\"from\":16")
+        .assert_see("\"to\":30");
+
+    // Saving a draft on fizzbuzz must consistently mark it in_progress on /app/challenges
+    // and promote it as the continue-learning nextAction on /app Today.
+    let challenge = Challenge::first_where(Challenge::slug.eq("fizzbuzz"))
+        .await?
+        .expect("seeded fizzbuzz");
+    let version = ChallengeVersion::first_where(ChallengeVersion::challenge_id.eq(challenge.id))
+        .await?
+        .expect("seeded fizzbuzz v1");
+
+    app.put(format!("/app/api/drafts/{}/javascript", version.id))
+        .acting_as(&user)
+        .json(json!({ "source": "function fizzBuzz(n) { return []; }" }))
+        .await
+        .assert_ok();
+
+    app.get("/app/challenges?status=in_progress")
+        .acting_as(&user)
+        .await
+        .assert_ok()
+        .assert_see("FizzBuzz")
+        .assert_see("\"has_draft\":true")
+        .assert_see("\"totalFiltered\":1");
+
+    app.get("/app")
+        .acting_as(&user)
+        .await
+        .assert_ok()
+        .assert_see("FizzBuzz")
+        .assert_see("\"kind\":\"continue\"")
+        .assert_see("\"activeDraftCount\":1");
+
+    Ok(())
+}
