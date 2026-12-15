@@ -331,5 +331,218 @@ async fn learner_dashboard_hides_env_details_keeps_draft_status_consistent_and_p
         .assert_see("\"kind\":\"continue\"")
         .assert_see("\"activeDraftCount\":1");
 
+    // Roadmap must follow persisted curriculum ordering (not alphabetical) and expand current chapter by default.
+    app.get("/app/roadmap")
+        .acting_as(&user)
+        .await
+        .assert_ok()
+        .assert_see("\"currentChapterSlug\":\"fundamentals\"")
+        .assert_see("\"slug\":\"odd-or-even\"");
+
+    Ok(())
+}
+
+#[laravel::test(app = app_with_judge0)]
+async fn review_scheduling_handles_failed_assisted_and_due_independent_without_duplicates(
+    app: Application,
+) -> laravel::Result<()> {
+    app.seed(seeders::curriculum).await;
+    let user = User::factory().create().await?;
+
+    let challenge = Challenge::first_where(Challenge::slug.eq("odd-or-even"))
+        .await?
+        .expect("seeded odd-or-even");
+    let version = ChallengeVersion::first_where(ChallengeVersion::challenge_id.eq(challenge.id))
+        .await?
+        .expect("seeded odd-or-even v1");
+
+    // 1) Failed submit -> 1-day review interval, 1 review item, review_count = 0
+    {
+        let _http = client::fake().with(
+            "judge0.test/submissions*",
+            client::sequence()
+                .push(json!({ "status": { "id": 3 }, "stdout": format!("{RESULT_MARKER}\"odd\"\n"), "time": "0.01", "memory": 4096 }))
+                .push(json!({ "status": { "id": 3 }, "stdout": format!("{RESULT_MARKER}\"odd\"\n"), "time": "0.01", "memory": 4096 }))
+                .push(json!({ "status": { "id": 3 }, "stdout": format!("{RESULT_MARKER}\"odd\"\n"), "time": "0.01", "memory": 4096 }))
+                .push(json!({ "status": { "id": 3 }, "stdout": format!("{RESULT_MARKER}\"odd\"\n"), "time": "0.01", "memory": 4096 }))
+                .push(json!({ "status": { "id": 3 }, "stdout": format!("{RESULT_MARKER}\"odd\"\n"), "time": "0.01", "memory": 4096 })),
+        );
+
+        app.post("/app/api/submissions")
+            .acting_as(&user)
+            .json(json!({
+                "challenge_version_id": version.id,
+                "language": "javascript",
+                "source": "function oddOrEven(n) { return 'odd'; }",
+                "idempotency_key": "rev-fail-1"
+            }))
+            .await
+            .assert_status(202);
+    }
+
+    let after_fail = ReviewItem::query()
+        .filter(ReviewItem::user_id.eq(user.id) & ReviewItem::challenge_version_id.eq(version.id))
+        .get()
+        .await?;
+    assert_eq!(after_fail.len(), 1);
+    assert_eq!(after_fail[0].interval_days, 1);
+    assert_eq!(after_fail[0].review_count, 0);
+
+    // 2) Assisted accepted submit (after hint unlock) -> 1-day interval, assisted solve tracked on Progress
+    app.post(format!("/app/api/challenges/{}/hints/1", version.id))
+        .acting_as(&user)
+        .await
+        .assert_ok();
+
+    {
+        let _http = client::fake().with(
+            "judge0.test/submissions*",
+            client::sequence()
+                .push(json!({ "status": { "id": 3 }, "stdout": format!("{RESULT_MARKER}\"even\"\n"), "time": "0.01", "memory": 4096 }))
+                .push(json!({ "status": { "id": 3 }, "stdout": format!("{RESULT_MARKER}\"odd\"\n"), "time": "0.01", "memory": 4096 }))
+                .push(json!({ "status": { "id": 3 }, "stdout": format!("{RESULT_MARKER}\"even\"\n"), "time": "0.01", "memory": 4096 }))
+                .push(json!({ "status": { "id": 3 }, "stdout": format!("{RESULT_MARKER}\"even\"\n"), "time": "0.01", "memory": 4096 }))
+                .push(json!({ "status": { "id": 3 }, "stdout": format!("{RESULT_MARKER}\"odd\"\n"), "time": "0.01", "memory": 4096 })),
+        );
+
+        app.post("/app/api/submissions")
+            .acting_as(&user)
+            .json(json!({
+                "challenge_version_id": version.id,
+                "language": "javascript",
+                "source": "function oddOrEven(n) { return n % 2 === 0 ? 'even' : 'odd'; }",
+                "idempotency_key": "rev-assisted-2"
+            }))
+            .await
+            .assert_status(202);
+    }
+
+    let after_assisted = ReviewItem::query()
+        .filter(ReviewItem::user_id.eq(user.id) & ReviewItem::challenge_version_id.eq(version.id))
+        .get()
+        .await?;
+    assert_eq!(after_assisted.len(), 1, "must never create duplicate review rows");
+    assert_eq!(after_assisted[0].interval_days, 1);
+    assert_eq!(after_assisted[0].review_count, 0);
+
+    // Progress page distinguishes assisted solve from independent solve and uses Indonesian evidence states
+    app.get("/app/progress")
+        .acting_as(&user)
+        .await
+        .assert_ok()
+        .assert_see("\"assistedSolves\":1")
+        .assert_see("\"independentFirstSolves\":0")
+        .assert_see("Mulai berlatih");
+
+    // Review page shows real upcoming count (1) and due count (0) before 1 day elapses
+    app.get("/app/review")
+        .acting_as(&user)
+        .await
+        .assert_ok()
+        .assert_see("\"upcoming\":1")
+        .assert_see("\"due\":0");
+
+    // 3) Independent solve on another challenge (`factorial`) schedules 3 days;
+    //    due review after 4 days advances to 7 days with review_count = 1;
+    //    non-due repeat accept must NOT inflate review_count or skip intervals.
+    let fact = Challenge::first_where(Challenge::slug.eq("factorial"))
+        .await?
+        .expect("seeded factorial");
+    let fact_v1 = ChallengeVersion::first_where(ChallengeVersion::challenge_id.eq(fact.id))
+        .await?
+        .expect("seeded factorial v1");
+
+    {
+        let _http = client::fake().with(
+            "judge0.test/submissions*",
+            client::sequence()
+                .push(json!({ "status": { "id": 3 }, "stdout": format!("{RESULT_MARKER}120\n"), "time": "0.01", "memory": 4096 }))
+                .push(json!({ "status": { "id": 3 }, "stdout": format!("{RESULT_MARKER}1\n"), "time": "0.01", "memory": 4096 }))
+                .push(json!({ "status": { "id": 3 }, "stdout": format!("{RESULT_MARKER}1\n"), "time": "0.01", "memory": 4096 }))
+                .push(json!({ "status": { "id": 3 }, "stdout": format!("{RESULT_MARKER}3628800\n"), "time": "0.01", "memory": 4096 })),
+        );
+
+        app.post("/app/api/submissions")
+            .acting_as(&user)
+            .json(json!({
+                "challenge_version_id": fact_v1.id,
+                "language": "javascript",
+                "source": "function factorial(n) { let a = 1; for (let i = 2; i <= n; i++) a *= i; return a; }",
+                "idempotency_key": "rev-ind-1"
+            }))
+            .await
+            .assert_status(202);
+    }
+
+    let fact_rev1 =
+        ReviewItem::first_where(ReviewItem::user_id.eq(user.id) & ReviewItem::challenge_version_id.eq(fact_v1.id))
+            .await?
+            .expect("factorial review scheduled");
+    assert_eq!(fact_rev1.interval_days, 3);
+    assert_eq!(fact_rev1.review_count, 0);
+
+    // Travel 4 days so review is due, then submit independent solve again -> 7 days & review_count = 1
+    app.travel(4.days());
+
+    {
+        let _http = client::fake().with(
+            "judge0.test/submissions*",
+            client::sequence()
+                .push(json!({ "status": { "id": 3 }, "stdout": format!("{RESULT_MARKER}120\n"), "time": "0.01", "memory": 4096 }))
+                .push(json!({ "status": { "id": 3 }, "stdout": format!("{RESULT_MARKER}1\n"), "time": "0.01", "memory": 4096 }))
+                .push(json!({ "status": { "id": 3 }, "stdout": format!("{RESULT_MARKER}1\n"), "time": "0.01", "memory": 4096 }))
+                .push(json!({ "status": { "id": 3 }, "stdout": format!("{RESULT_MARKER}3628800\n"), "time": "0.01", "memory": 4096 })),
+        );
+
+        app.post("/app/api/submissions")
+            .acting_as(&user)
+            .json(json!({
+                "challenge_version_id": fact_v1.id,
+                "language": "javascript",
+                "source": "function factorial(n) { let a = 1; for (let i = 2; i <= n; i++) a *= i; return a; }",
+                "idempotency_key": "rev-ind-due-2"
+            }))
+            .await
+            .assert_status(202);
+    }
+
+    let fact_rev2 =
+        ReviewItem::first_where(ReviewItem::user_id.eq(user.id) & ReviewItem::challenge_version_id.eq(fact_v1.id))
+            .await?
+            .expect("factorial review updated");
+    assert_eq!(fact_rev2.interval_days, 7);
+    assert_eq!(fact_rev2.review_count, 1);
+
+    // Immediate non-due re-submit must preserve interval=7 and review_count=1 without duplicating rows
+    {
+        let _http = client::fake().with(
+            "judge0.test/submissions*",
+            client::sequence()
+                .push(json!({ "status": { "id": 3 }, "stdout": format!("{RESULT_MARKER}120\n"), "time": "0.01", "memory": 4096 }))
+                .push(json!({ "status": { "id": 3 }, "stdout": format!("{RESULT_MARKER}1\n"), "time": "0.01", "memory": 4096 }))
+                .push(json!({ "status": { "id": 3 }, "stdout": format!("{RESULT_MARKER}1\n"), "time": "0.01", "memory": 4096 }))
+                .push(json!({ "status": { "id": 3 }, "stdout": format!("{RESULT_MARKER}3628800\n"), "time": "0.01", "memory": 4096 })),
+        );
+
+        app.post("/app/api/submissions")
+            .acting_as(&user)
+            .json(json!({
+                "challenge_version_id": fact_v1.id,
+                "language": "javascript",
+                "source": "function factorial(n) { let a = 1; for (let i = 2; i <= n; i++) a *= i; return a; }",
+                "idempotency_key": "rev-ind-nondue-3"
+            }))
+            .await
+            .assert_status(202);
+    }
+
+    let fact_revs = ReviewItem::query()
+        .filter(ReviewItem::user_id.eq(user.id) & ReviewItem::challenge_version_id.eq(fact_v1.id))
+        .get()
+        .await?;
+    assert_eq!(fact_revs.len(), 1);
+    assert_eq!(fact_revs[0].interval_days, 7);
+    assert_eq!(fact_revs[0].review_count, 1);
+
     Ok(())
 }

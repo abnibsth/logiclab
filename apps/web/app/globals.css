@@ -3,27 +3,48 @@
 :root {
   --ll-canvas: #f8f8f6;
   --ll-surface: #ffffff;
-  --ll-muted: #f1f1ef;
+  --ll-muted: #eeedea;
   --ll-text: #171717;
   --ll-text-secondary: #555550;
-  --ll-border: #dededa;
+  --ll-border: #dadad5;
   --ll-outline: #777772;
-  --ll-primary: #1b1b1b;
+  --ll-primary: #171717;
   --ll-primary-fg: #ffffff;
   --ll-focus: #4a6175;
   --ll-success: #27623f;
+  --ll-error: #a12c2c;
+  --ll-warning: #77540a;
 
   --ll-editor-canvas: #151515;
   --ll-editor-surface: #1c1c1c;
-  --ll-editor-border: #383838;
+  --ll-editor-muted: #242424;
+  --ll-editor-border: #2e2e2e;
   --ll-editor-text: #f4f4f3;
   --ll-editor-secondary: #b5b5b0;
+  --ll-editor-focus: #a8c0d3;
   --ll-editor-success: #9bcba9;
+  --ll-editor-error: #f3a3a3;
+  --ll-editor-warning: #e7c779;
 }
 
 @theme inline {
-  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, monospace;
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+@keyframes ll-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.ll-reveal {
+  animation: ll-fade-in 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @layer base {
@@ -32,6 +53,12 @@
     color: var(--ll-text);
     font-family: var(--font-sans);
     scroll-behavior: smooth;
+    font-synthesis-weight: none;
+  }
+
+  ::selection {
+    background-color: #171717;
+    color: #ffffff;
   }
 
   :focus-visible {
@@ -39,9 +66,17 @@
     outline-offset: 2px;
   }
 
+  .ll-dark-surface :focus-visible {
+    outline: 2px solid var(--ll-editor-focus);
+    outline-offset: 2px;
+  }
+
   @media (prefers-reduced-motion: reduce) {
     html {
       scroll-behavior: auto;
+    }
+    .ll-reveal {
+      animation: none !important;
     }
     *,
     *::before,

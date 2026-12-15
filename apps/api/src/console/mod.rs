@@ -1,5 +1,6 @@
 mod inspire;
 mod reconcile_assessments;
+mod validate_challenges;
 
 use laravel::schedule::{self, Schedule};
 

@@ -38,7 +38,7 @@ DATABASE_URL=postgres://postgres:postgres@127.0.0.1:55432/logiclab
 JUDGE0_URL=
 JUDGE0_API_KEY=
 JUDGE0_API_HOST=
-JUDGE0_JS_LANGUAGE_ID=102
+JUDGE0_JS_LANGUAGE_ID=63
 ```
 
 > Jika `JUDGE0_URL` kosong, aplikasi tetap berjalan normal dan melaporkan status `service_unavailable` secara jujur saat Run/Submit tanpa pernah mengeksekusi kode learner di proses server utama.

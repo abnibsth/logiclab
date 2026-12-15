@@ -4,9 +4,8 @@ use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 use serde::Serialize;
 
-use crate::models::{
-    Challenge, ChallengeTopic, ChallengeVersion, Draft, ReviewItem, Submission, Topic, User, UserChallengeProgress,
-};
+use crate::models::{Draft, ReviewItem, Submission, User, UserChallengeProgress};
+use crate::services::curriculum::{format_relative_time_id, load_ordered_curriculum};
 
 #[derive(Serialize)]
 struct NextAction {
@@ -53,59 +52,9 @@ struct RecentAttemptRow {
 
 #[laravel::auth::page(home)]
 pub async fn show(Authenticated(user): Authenticated<User>) -> laravel::Result<Page> {
-    let challenges = Challenge::query()
-        .filter(Challenge::archived_at.is_null())
-        .order_by(Challenge::id)
-        .get()
-        .await?;
-    let challenge_by_id: HashMap<u64, Challenge> = challenges.into_iter().map(|c| (c.id, c)).collect();
-
-    let published_versions = ChallengeVersion::query()
-        .filter(ChallengeVersion::status.eq("published"))
-        .order_by(ChallengeVersion::challenge_id)
-        .order_by(ChallengeVersion::version.desc())
-        .get()
-        .await?;
-
-    let mut latest_by_challenge: HashMap<u64, ChallengeVersion> = HashMap::new();
-    let mut version_by_id: HashMap<u64, ChallengeVersion> = HashMap::new();
-    for version in published_versions {
-        version_by_id.insert(version.id, version.clone());
-        latest_by_challenge.entry(version.challenge_id).or_insert(version);
-    }
-
-    let topics = Topic::query().order_by(Topic::display_order).get().await?;
-    let topic_info_by_id: HashMap<u64, (String, i32)> = topics
-        .into_iter()
-        .map(|t| (t.id, (t.name, t.display_order)))
-        .collect();
-
-    let challenge_topics = ChallengeTopic::all().await?;
-    let mut topic_by_version: HashMap<u64, (String, i32)> = HashMap::new();
-    for ct in challenge_topics {
-        if let Some(info) = topic_info_by_id.get(&ct.topic_id) {
-            topic_by_version
-                .entry(ct.challenge_version_id)
-                .or_insert_with(|| info.clone());
-        }
-    }
-
-    // Assign stable 1-based curriculum numbers consistent with /app/challenges.
-    let mut ordered_curriculum: Vec<(u64, i32, u8)> = latest_by_challenge
-        .values()
-        .filter(|v| challenge_by_id.contains_key(&v.challenge_id))
-        .map(|v| {
-            let topic_order = topic_by_version.get(&v.id).map_or(999, |(_, order)| *order);
-            (v.challenge_id, topic_order, difficulty_rank(&v.difficulty))
-        })
-        .collect();
-    ordered_curriculum.sort_by_key(|(challenge_id, topic_order, diff)| (*topic_order, *diff, *challenge_id));
-
-    let number_by_challenge_id: HashMap<u64, usize> = ordered_curriculum
-        .iter()
-        .enumerate()
-        .map(|(idx, (challenge_id, _, _))| (*challenge_id, idx + 1))
-        .collect();
+    let curriculum = load_ordered_curriculum().await?;
+    let now = laravel::now();
+    let now_ts = now.timestamp();
 
     let progresses = UserChallengeProgress::query()
         .filter(UserChallengeProgress::user_id.eq(user.id))
@@ -132,31 +81,27 @@ pub async fn show(Authenticated(user): Authenticated<User>) -> laravel::Result<P
 
     let mut active_draft_count = 0usize;
     let mut in_progress_count = 0usize;
-    for (&challenge_id, version) in &latest_by_challenge {
-        if !challenge_by_id.contains_key(&challenge_id) {
+    let mut estimated_by_challenge_id: HashMap<u64, i32> = HashMap::with_capacity(curriculum.items.len());
+    for item in &curriculum.items {
+        estimated_by_challenge_id.insert(item.challenge.id, item.version.estimated_minutes);
+        if solved_challenge_ids.contains_key(&item.challenge.id) {
             continue;
         }
-        if solved_challenge_ids.contains_key(&challenge_id) {
-            continue;
-        }
-        let has_draft = draft_by_version.contains_key(&version.id);
+        let has_draft = draft_by_version.contains_key(&item.version.id);
         if has_draft {
             active_draft_count += 1;
         }
-        if has_draft || progress_by_challenge.contains_key(&challenge_id) {
+        if has_draft || progress_by_challenge.contains_key(&item.challenge.id) {
             in_progress_count += 1;
         }
     }
 
     // Real daily metrics anchored to the learner's local calendar day.
-    let local_now = laravel::now()
+    let local_now = now
         .in_tz(&user.timezone)
-        .or_else(|_| laravel::now().in_tz("Asia/Jakarta"))
-        .unwrap_or_else(|_| laravel::now());
-    let start_of_today_ts = local_now
-        .start_of_day()
-        .map(|dt| dt.timestamp())
-        .unwrap_or_else(|_| laravel::now().timestamp());
+        .or_else(|_| now.in_tz("Asia/Jakarta"))
+        .unwrap_or_else(|_| now.clone());
+    let start_of_today_ts = local_now.start_of_day().map(|dt| dt.timestamp()).unwrap_or(now_ts);
     let local_date_iso = local_now.format("%Y-%m-%d");
 
     let today_submissions = Submission::query()
@@ -174,7 +119,7 @@ pub async fn show(Authenticated(user): Authenticated<User>) -> laravel::Result<P
     for sub in &today_submissions {
         if sub.mode == "submit"
             && sub.status == "accepted"
-            && let Some(version) = version_by_id.get(&sub.challenge_version_id)
+            && let Some(version) = curriculum.version_by_id.get(&sub.challenge_version_id)
         {
             completed_today_ids.insert(version.challenge_id);
         }
@@ -183,11 +128,10 @@ pub async fn show(Authenticated(user): Authenticated<User>) -> laravel::Result<P
     let completed_today_count = completed_today_ids.len();
     let estimated_minutes_today: i32 = completed_today_ids
         .iter()
-        .filter_map(|cid| latest_by_challenge.get(cid))
-        .map(|v| v.estimated_minutes)
+        .filter_map(|cid| estimated_by_challenge_id.get(cid))
+        .copied()
         .sum();
 
-    let now_ts = laravel::now().timestamp();
     let due_items = ReviewItem::query()
         .filter(ReviewItem::user_id.eq(user.id) & ReviewItem::due_at.le(now_ts))
         .order_by(ReviewItem::due_at)
@@ -198,14 +142,19 @@ pub async fn show(Authenticated(user): Authenticated<User>) -> laravel::Result<P
     let due_reviews: Vec<DueReviewRow> = due_items
         .iter()
         .filter_map(|item| {
-            let version = version_by_id.get(&item.challenge_version_id)?;
-            let challenge = challenge_by_id.get(&version.challenge_id)?;
-            let topic = topic_by_version
+            let version = curriculum.version_by_id.get(&item.challenge_version_id)?;
+            let challenge = curriculum.challenge_by_id.get(&version.challenge_id)?;
+            let topic = curriculum
+                .topic_by_version_id
                 .get(&version.id)
-                .map(|(name, _)| name.clone())
+                .map(|t| t.name.clone())
                 .unwrap_or_else(|| "Umum".to_owned());
             Some(DueReviewRow {
-                number: number_by_challenge_id.get(&challenge.id).copied().unwrap_or(0),
+                number: curriculum
+                    .number_by_challenge_id
+                    .get(&challenge.id)
+                    .copied()
+                    .unwrap_or(0),
                 slug: challenge.slug.clone(),
                 title: version.title.clone(),
                 topic,
@@ -213,7 +162,7 @@ pub async fn show(Authenticated(user): Authenticated<User>) -> laravel::Result<P
                 reason: item.reason.clone(),
                 last_result: item.last_result.clone(),
                 interval_days: item.interval_days,
-                due_label: item.due_at.compact_for_humans(),
+                due_label: format_relative_time_id(item.due_at, now_ts),
             })
         })
         .collect();
@@ -221,85 +170,87 @@ pub async fn show(Authenticated(user): Authenticated<User>) -> laravel::Result<P
     let mut next_action: Option<NextAction> = None;
 
     if let Some(first_due) = due_items.first()
-        && let Some(version) = version_by_id.get(&first_due.challenge_version_id)
-        && let Some(challenge) = challenge_by_id.get(&version.challenge_id)
+        && let Some(version) = curriculum.version_by_id.get(&first_due.challenge_version_id)
+        && let Some(challenge) = curriculum.challenge_by_id.get(&version.challenge_id)
     {
         let draft_opt = draft_by_version.get(&version.id).copied();
         next_action = Some(NextAction {
-            number: number_by_challenge_id.get(&challenge.id).copied().unwrap_or(0),
+            number: curriculum
+                .number_by_challenge_id
+                .get(&challenge.id)
+                .copied()
+                .unwrap_or(0),
             kind: "review".to_owned(),
             slug: challenge.slug.clone(),
             title: version.title.clone(),
-            topic: topic_by_version
+            topic: curriculum
+                .topic_by_version_id
                 .get(&version.id)
-                .map(|(name, _)| name.clone())
+                .map(|t| t.name.clone())
                 .unwrap_or_else(|| "Umum".to_owned()),
             difficulty: version.difficulty.clone(),
             estimated_minutes: version.estimated_minutes,
             function_signature: version.function_signature.clone(),
             has_draft: draft_opt.is_some(),
-            draft_updated_label: draft_opt.map(|d| d.updated_at.compact_for_humans()),
+            draft_updated_label: draft_opt.map(|d| format_relative_time_id(d.updated_at, now_ts)),
             reason: format!("Jatuh tempo review: {}", first_due.reason),
         });
     }
 
     if next_action.is_none() {
         for draft in &drafts {
-            let Some(version) = version_by_id.get(&draft.challenge_version_id) else {
+            let Some(version) = curriculum.version_by_id.get(&draft.challenge_version_id) else {
                 continue;
             };
-            let Some(challenge) = challenge_by_id.get(&version.challenge_id) else {
+            let Some(challenge) = curriculum.challenge_by_id.get(&version.challenge_id) else {
                 continue;
             };
             if solved_challenge_ids.contains_key(&challenge.id) {
                 continue;
             }
+            let updated_label = format_relative_time_id(draft.updated_at, now_ts);
             next_action = Some(NextAction {
-                number: number_by_challenge_id.get(&challenge.id).copied().unwrap_or(0),
+                number: curriculum
+                    .number_by_challenge_id
+                    .get(&challenge.id)
+                    .copied()
+                    .unwrap_or(0),
                 kind: "continue".to_owned(),
                 slug: challenge.slug.clone(),
                 title: version.title.clone(),
-                topic: topic_by_version
+                topic: curriculum
+                    .topic_by_version_id
                     .get(&version.id)
-                    .map(|(name, _)| name.clone())
+                    .map(|t| t.name.clone())
                     .unwrap_or_else(|| "Umum".to_owned()),
                 difficulty: version.difficulty.clone(),
                 estimated_minutes: version.estimated_minutes,
                 function_signature: version.function_signature.clone(),
                 has_draft: true,
-                draft_updated_label: Some(draft.updated_at.compact_for_humans()),
-                reason: format!("Lanjutkan draft terakhir ({})", draft.updated_at.compact_for_humans()),
+                draft_updated_label: Some(updated_label.clone()),
+                reason: format!("Lanjutkan draft terakhir ({updated_label})."),
             });
             break;
         }
     }
 
     if next_action.is_none() {
-        for (challenge_id, _, _) in &ordered_curriculum {
-            if solved_challenge_ids.contains_key(challenge_id) {
+        for item in &curriculum.items {
+            if solved_challenge_ids.contains_key(&item.challenge.id) {
                 continue;
             }
-            let Some(challenge) = challenge_by_id.get(challenge_id) else {
-                continue;
-            };
-            let Some(version) = latest_by_challenge.get(challenge_id) else {
-                continue;
-            };
             next_action = Some(NextAction {
-                number: number_by_challenge_id.get(challenge_id).copied().unwrap_or(0),
+                number: item.number,
                 kind: "start".to_owned(),
-                slug: challenge.slug.clone(),
-                title: version.title.clone(),
-                topic: topic_by_version
-                    .get(&version.id)
-                    .map(|(name, _)| name.clone())
-                    .unwrap_or_else(|| "Umum".to_owned()),
-                difficulty: version.difficulty.clone(),
-                estimated_minutes: version.estimated_minutes,
-                function_signature: version.function_signature.clone(),
+                slug: item.challenge.slug.clone(),
+                title: item.version.title.clone(),
+                topic: item.topic.name.clone(),
+                difficulty: item.version.difficulty.clone(),
+                estimated_minutes: item.version.estimated_minutes,
+                function_signature: item.version.function_signature.clone(),
                 has_draft: false,
                 draft_updated_label: None,
-                reason: "Soal berikutnya yang disarankan di jalur belajar kamu.".to_owned(),
+                reason: "Soal berikutnya sesuai urutan kurikulum kamu.".to_owned(),
             });
             break;
         }
@@ -315,15 +266,20 @@ pub async fn show(Authenticated(user): Authenticated<User>) -> laravel::Result<P
     let recent_attempts: Vec<RecentAttemptRow> = recent_submissions
         .into_iter()
         .filter_map(|sub| {
-            let version = version_by_id.get(&sub.challenge_version_id)?;
-            let challenge = challenge_by_id.get(&version.challenge_id)?;
-            let topic = topic_by_version
+            let version = curriculum.version_by_id.get(&sub.challenge_version_id)?;
+            let challenge = curriculum.challenge_by_id.get(&version.challenge_id)?;
+            let topic = curriculum
+                .topic_by_version_id
                 .get(&version.id)
-                .map(|(name, _)| name.clone())
+                .map(|t| t.name.clone())
                 .unwrap_or_else(|| "Umum".to_owned());
             Some(RecentAttemptRow {
                 id: sub.id,
-                number: number_by_challenge_id.get(&challenge.id).copied().unwrap_or(0),
+                number: curriculum
+                    .number_by_challenge_id
+                    .get(&challenge.id)
+                    .copied()
+                    .unwrap_or(0),
                 slug: challenge.slug.clone(),
                 title: version.title.clone(),
                 topic,
@@ -332,7 +288,7 @@ pub async fn show(Authenticated(user): Authenticated<User>) -> laravel::Result<P
                 passed_count: sub.passed_count,
                 total_count: sub.total_count,
                 runtime_ms: sub.runtime_ms,
-                created_label: sub.created_at.compact_for_humans(),
+                created_label: format_relative_time_id(sub.created_at, now_ts),
             })
         })
         .collect();
@@ -356,7 +312,7 @@ pub async fn show(Authenticated(user): Authenticated<User>) -> laravel::Result<P
                 "activeDraftCount": active_draft_count,
             }),
             summary => serde_json::json!({
-                "totalPublished": latest_by_challenge.len(),
+                "totalPublished": curriculum.items.len(),
                 "uniqueSolved": solved_count,
                 "independentSolved": independent_count,
                 "inProgressCount": in_progress_count,
@@ -364,14 +320,4 @@ pub async fn show(Authenticated(user): Authenticated<User>) -> laravel::Result<P
             }),
         },
     ))
-}
-
-fn difficulty_rank(difficulty: &str) -> u8 {
-    match difficulty {
-        "beginner" => 1,
-        "easy" => 2,
-        "medium" => 3,
-        "hard" => 4,
-        _ => 5,
-    }
 }

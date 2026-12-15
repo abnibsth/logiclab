@@ -1,6 +1,8 @@
+use app::services::curriculum::format_relative_time_id;
 use app::services::grading::{
-    RESULT_MARKER, build_javascript_harness, compare_json_values, extract_function_name, next_review_interval_days,
-    parse_harness_output, sanitize_output,
+    RESULT_MARKER, build_javascript_harness, build_javascript_harness_with_marker, compare_json_values,
+    extract_function_name, next_review_interval_days, parse_harness_output, parse_harness_output_with_marker,
+    sanitize_output,
 };
 use laravel::testing::prelude::*;
 
@@ -81,4 +83,63 @@ fn sanitizes_and_truncates_output_safely() {
     let truncated = sanitize_output(&long, 20);
     assert!(truncated.starts_with(&"a".repeat(20)));
     assert!(truncated.ends_with("...(terpotong)"));
+}
+
+#[laravel::test]
+fn indonesian_relative_time_formats_past_and_future_consistently() {
+    let base = laravel::now();
+    let now_ts = base.timestamp();
+
+    assert_eq!(
+        format_relative_time_id(base.minus(20.seconds()).timestamp(), now_ts),
+        "baru saja"
+    );
+    assert_eq!(
+        format_relative_time_id(base.minus(5.minutes()).timestamp(), now_ts),
+        "5 mnt lalu"
+    );
+    assert_eq!(
+        format_relative_time_id(base.minus(3.hours()).timestamp(), now_ts),
+        "3 jam lalu"
+    );
+    assert_eq!(
+        format_relative_time_id(base.minus(2.days()).timestamp(), now_ts),
+        "2 hari lalu"
+    );
+
+    assert_eq!(
+        format_relative_time_id(base.plus(20.seconds()).timestamp(), now_ts),
+        "sebentar lagi"
+    );
+    assert_eq!(
+        format_relative_time_id(base.plus(15.minutes()).timestamp(), now_ts),
+        "dalam 15 mnt"
+    );
+    assert_eq!(
+        format_relative_time_id(base.plus(4.hours()).timestamp(), now_ts),
+        "dalam 4 jam"
+    );
+    assert_eq!(
+        format_relative_time_id(base.plus(3.days()).timestamp(), now_ts),
+        "dalam 3 hari"
+    );
+}
+
+#[laravel::test]
+fn javascript_harness_freezes_runtime_helpers_and_supports_custom_markers() {
+    let custom_marker = "__LL_NONCE_42__:";
+    let harness =
+        build_javascript_harness_with_marker("function add(a, b) { return a + b; }", "add", "[2,3]", custom_marker);
+
+    assert!(harness.contains("Object.freeze("));
+    assert!(harness.contains(custom_marker));
+
+    let stdout = format!("user log\n{custom_marker}5\n");
+    assert_eq!(parse_harness_output_with_marker(&stdout, custom_marker), Ok(json!(5)));
+    assert!(parse_harness_output(&stdout).is_err());
+
+    // Strict JSON equality treats -0.0 and 0 as numerically equal while rejecting "0" vs 0.
+    let neg_zero: serde_json::Value = serde_json::from_str("-0.0").unwrap();
+    assert!(compare_json_values(&neg_zero, &json!(0), "json_exact"));
+    assert!(!compare_json_values(&json!("0"), &json!(0), "json_exact"));
 }

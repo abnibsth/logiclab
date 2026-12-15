@@ -1,5 +1,6 @@
 use std::collections::HashMap;
 
+use laravel::config::Section;
 use laravel::inertia::{self, Page, props};
 use laravel::model::{create, update};
 use laravel::prelude::*;
@@ -13,6 +14,9 @@ use crate::models::{
     AuditLog, Challenge, ChallengeTopic, ChallengeVersion, LanguageTemplate, ReferenceSolution, Submission, TestCase,
     Topic, User,
 };
+use crate::services::curriculum::format_relative_time_id;
+use crate::services::runner::check_runner_health;
+use crate::services::validation::validate_version_with_runner;
 
 #[laravel::input]
 #[validate(authenticated)]
@@ -61,6 +65,7 @@ struct AdminVersionRow {
     public_cases: usize,
     hidden_cases: usize,
     has_reference: bool,
+    reference_validated: bool,
 }
 
 #[derive(Serialize)]
@@ -93,7 +98,11 @@ pub async fn index(Authenticated(_user): Authenticated<User>) -> laravel::Result
         .filter(ReferenceSolution::kind.eq("reference"))
         .get()
         .await?;
-    let ref_by_ver: HashMap<u64, bool> = references.into_iter().map(|r| (r.challenge_version_id, true)).collect();
+    let ref_by_ver: HashMap<u64, bool> = references.iter().map(|r| (r.challenge_version_id, true)).collect();
+    let validated_by_ver: HashMap<u64, bool> = references
+        .into_iter()
+        .map(|r| (r.challenge_version_id, r.validated_at.is_some()))
+        .collect();
 
     let rows: Vec<AdminVersionRow> = versions
         .into_iter()
@@ -111,6 +120,7 @@ pub async fn index(Authenticated(_user): Authenticated<User>) -> laravel::Result
             public_cases: public_by_ver.get(&v.id).copied().unwrap_or(0),
             hidden_cases: hidden_by_ver.get(&v.id).copied().unwrap_or(0),
             has_reference: ref_by_ver.get(&v.id).copied().unwrap_or(false),
+            reference_validated: validated_by_ver.get(&v.id).copied().unwrap_or(false),
         })
         .collect();
 
@@ -247,6 +257,50 @@ pub async fn store(
     Ok(Redirect::back().with("status", "Draft versi soal berhasil dibuat."))
 }
 
+pub async fn validate_version(
+    Authenticated(user): Authenticated<User>,
+    Params(version_id): Params<u64>,
+    judge0: Section<Judge0>,
+) -> laravel::Result<Redirect> {
+    let report = validate_version_with_runner(&judge0, version_id).await?;
+
+    create!(AuditLog {
+        admin_id: Some(user.id),
+        action: "challenge_version.validated",
+        target_type: "challenge_version",
+        target_id: version_id.to_string(),
+        metadata: json!({
+            "passed": report.passed,
+            "reference_passed": report.reference_passed,
+            "reference_total": report.reference_total,
+            "known_wrong_rejected": report.known_wrong_rejected,
+            "infra_error": report.infra_error,
+        }),
+        created_at: laravel::now(),
+    })
+    .await?;
+
+    if report.passed {
+        Ok(Redirect::back().with(
+            "status",
+            format!(
+                "Validasi {} lolos: referensi {}/{} kasus, known-wrong ditolak.",
+                report.slug, report.reference_passed, report.reference_total
+            ),
+        ))
+    } else if let Some(infra) = report.infra_error {
+        Ok(Redirect::back().with("status", format!("Validasi {} tertunda: {infra}", report.slug)))
+    } else {
+        let reason = report
+            .contract_errors
+            .first()
+            .or_else(|| report.failure_details.first())
+            .cloned()
+            .unwrap_or_else(|| "Periksa solusi referensi dan test case.".to_owned());
+        Ok(Redirect::back().with("status", format!("Validasi {} gagal: {reason}", report.slug)))
+    }
+}
+
 pub async fn publish(
     Authenticated(user): Authenticated<User>,
     Params(version_id): Params<u64>,
@@ -308,7 +362,8 @@ struct AdminExecutionRow {
     retryable: bool,
 }
 
-pub async fn executions(Authenticated(_user): Authenticated<User>) -> laravel::Result<Page> {
+pub async fn executions(Authenticated(_user): Authenticated<User>, judge0: Section<Judge0>) -> laravel::Result<Page> {
+    let now_ts = laravel::now().timestamp();
     let recent = Submission::query()
         .order_by(Submission::created_at.desc())
         .limit(50)
@@ -351,20 +406,21 @@ pub async fn executions(Authenticated(_user): Authenticated<User>) -> laravel::R
                 total_count: s.total_count,
                 runtime_ms: s.runtime_ms,
                 error_message: s.error_message,
-                created_label: s.created_at.compact_for_humans(),
+                created_label: format_relative_time_id(s.created_at, now_ts),
                 retryable,
             }
         })
         .collect();
 
-    let judge0_configured = laravel::config().section::<Judge0>().is_configured();
+    let runner_health = check_runner_health(&judge0).await;
 
     Ok(inertia::render(
         "Admin/Executions",
         props! {
             executions => rows,
+            runnerHealth => runner_health,
             health => json!({
-                "judge0Configured": judge0_configured,
+                "judge0Configured": judge0.is_configured(),
                 "queuedOrRunning": queued_count,
                 "infraFailures": infra_failed_count,
                 "totalExecutions": total_count,

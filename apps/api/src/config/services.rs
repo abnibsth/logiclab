@@ -14,7 +14,7 @@ pub struct Judge0 {
     pub api_key: Option<String>,
     #[env("JUDGE0_API_HOST")]
     pub api_host: Option<String>,
-    #[env("JUDGE0_JS_LANGUAGE_ID", default = 102)]
+    #[env("JUDGE0_JS_LANGUAGE_ID", default = 63)]
     pub js_language_id: u32,
 }
 

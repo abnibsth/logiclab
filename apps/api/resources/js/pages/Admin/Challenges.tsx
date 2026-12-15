@@ -14,6 +14,7 @@ interface AdminVersionRow {
     public_cases: number;
     hidden_cases: number;
     has_reference: boolean;
+    reference_validated: boolean;
 }
 
 interface AdminTopicOption {
@@ -27,6 +28,10 @@ interface Props {
 }
 
 export default function AdminChallenges({ versions, topics }: Props) {
+    function validateVersion(versionId: number) {
+        router.post(`/admin/versions/${versionId}/validate`);
+    }
+
     function publishVersion(versionId: number) {
         router.post(`/admin/versions/${versionId}/publish`);
     }
@@ -75,6 +80,7 @@ export default function AdminChallenges({ versions, topics }: Props) {
                                         <td className="px-4 py-3 font-mono">
                                             {row.public_cases} / {row.hidden_cases} · ref:{' '}
                                             {row.has_reference ? 'ya' : 'tidak'}
+                                            {row.reference_validated ? ' · tervalidasi' : ''}
                                         </td>
                                         <td className="px-4 py-3">
                                             <span
@@ -88,15 +94,24 @@ export default function AdminChallenges({ versions, topics }: Props) {
                                             </span>
                                         </td>
                                         <td className="px-4 py-3 text-right">
-                                            {row.status === 'draft' && (
+                                            <div className="inline-flex items-center gap-2">
                                                 <button
                                                     type="button"
-                                                    onClick={() => publishVersion(row.version_id)}
-                                                    className="rounded-md bg-[var(--ll-primary)] px-3 py-1.5 text-[12px] font-medium text-white hover:bg-black"
+                                                    onClick={() => validateVersion(row.version_id)}
+                                                    className="rounded-md border border-[var(--ll-border)] px-3 py-1.5 text-[12px] font-medium hover:border-[var(--ll-outline)] hover:bg-[var(--ll-muted)]"
                                                 >
-                                                    Publish
+                                                    Validasi
                                                 </button>
-                                            )}
+                                                {row.status === 'draft' && (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => publishVersion(row.version_id)}
+                                                        className="rounded-md bg-[var(--ll-primary)] px-3 py-1.5 text-[12px] font-medium text-white hover:bg-black"
+                                                    >
+                                                        Publish
+                                                    </button>
+                                                )}
+                                            </div>
                                         </td>
                                     </tr>
                                 ))}

@@ -1,6 +1,7 @@
 import { Head, router } from '@inertiajs/react';
 import { type KeyboardEvent, useCallback, useEffect, useRef, useState } from 'react';
 
+import { IconBookmark, IconTimer } from '@/components/Icons';
 import { apiJson } from '@/lib/csrf';
 import { formatDifficulty, formatSubmissionStatus } from '@/types/logiclab';
 
@@ -316,13 +317,13 @@ export default function AssessmentSessionPage({ session, questions }: Props) {
                     <span className="hidden text-[12px] text-[var(--ll-text-secondary)] sm:inline">{saveStatus}</span>
 
                     <div
-                        className={`flex items-center gap-1.5 rounded-md border px-3 py-1 font-mono text-[14px] font-semibold ${
+                        className={`flex items-center gap-1.5 rounded-[6px] border px-3 py-1 font-mono text-[14px] font-semibold tabular-nums ${
                             lowTime
                                 ? 'border-[var(--ll-warning)] text-[var(--ll-warning)]'
                                 : 'border-[var(--ll-border)] text-[var(--ll-text)]'
                         }`}
                     >
-                        <span aria-hidden="true">⏱</span>
+                        <IconTimer size={15} />
                         <span>{formatClock(remainingSec)}</span>
                     </div>
 
@@ -401,9 +402,14 @@ export default function AssessmentSessionPage({ session, questions }: Props) {
                     type="button"
                     onClick={toggleMark}
                     aria-pressed={activeAnswer.markedForReview}
-                    className="shrink-0 text-[12px] text-[var(--ll-text-secondary)] underline underline-offset-4 hover:text-[var(--ll-text)]"
+                    className={`inline-flex shrink-0 items-center gap-1.5 rounded-[6px] border px-2.5 py-1 text-[12px] font-medium transition-colors duration-150 ${
+                        activeAnswer.markedForReview
+                            ? 'border-[var(--ll-outline)] bg-[var(--ll-muted)] text-[var(--ll-text)]'
+                            : 'border-[var(--ll-border)] bg-[var(--ll-surface)] text-[var(--ll-text-secondary)] hover:text-[var(--ll-text)]'
+                    }`}
                 >
-                    {activeAnswer.markedForReview ? 'Tersimpan untuk tinjau ★' : 'Tandai untuk tinjau ☆'}
+                    <IconBookmark size={13} />
+                    <span>{activeAnswer.markedForReview ? 'Ditandai untuk tinjau' : 'Tandai untuk tinjau'}</span>
                 </button>
             </nav>
 
@@ -492,12 +498,20 @@ export default function AssessmentSessionPage({ session, questions }: Props) {
                             <div className="space-y-1.5">
                                 <p className="font-medium">
                                     {statusMeta.label}
-                                    {lastExec.totalCount > 0 && lastExec.status !== 'service_unavailable'
+                                    {lastExec.totalCount > 0 &&
+                                    lastExec.status !== 'service_unavailable' &&
+                                    lastExec.status !== 'system_error'
                                         ? ` (${lastExec.passedCount}/${lastExec.totalCount} test case)`
                                         : ''}
                                 </p>
+                                {(lastExec.status === 'service_unavailable' || lastExec.status === 'system_error') && (
+                                    <p className="text-[12.5px] text-[var(--ll-editor-warning)]">
+                                        Gangguan layanan eksekusi — jawaban kamu tetap tersimpan dan tidak dinilai
+                                        sebagai jawaban salah.
+                                    </p>
+                                )}
                                 {lastExec.errorMessage && (
-                                    <pre className="whitespace-pre-wrap font-mono text-[12px] text-[var(--ll-editor-warning)]">
+                                    <pre className="whitespace-pre-wrap font-mono text-[12px] text-[var(--ll-editor-secondary)]">
                                         {lastExec.errorMessage}
                                     </pre>
                                 )}

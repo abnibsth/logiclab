@@ -56,16 +56,22 @@ pub async fn record_assessment_submission_score(submission: &Submission) -> lara
         return Ok(());
     };
 
-    if matches!(
-        submission.status.as_str(),
-        "queued" | "running" | "service_unavailable" | "system_error" | "cancelled"
-    ) {
+    if matches!(submission.status.as_str(), "queued" | "running" | "cancelled") {
         return Ok(());
     }
 
     let Some(session) = AssessmentSession::find(session_id).await? else {
         return Ok(());
     };
+
+    // Infrastructure failures must never be graded as incorrect answers,
+    // but if the session is finalizing we still reconcile so it transitions cleanly to `incomplete`.
+    if matches!(submission.status.as_str(), "service_unavailable" | "system_error") {
+        if session.status == "finalizing" {
+            let _ = finalize_session(session.id).await?;
+        }
+        return Ok(());
+    }
 
     let Some(pack_item) = AssessmentPackItem::query()
         .filter(
@@ -286,7 +292,11 @@ pub async fn finalize_session(session_id: u64) -> laravel::Result<AssessmentSess
         };
 
         earned_points += best_points;
-        if best_points < item.points && !weak_topics.contains(&topic_name) {
+        if best_points < item.points
+            && question_status != "incomplete_infra"
+            && question_status != "pending"
+            && !weak_topics.contains(&topic_name)
+        {
             weak_topics.push(topic_name.clone());
         }
 

@@ -70,6 +70,7 @@ pub fn routes(route: &mut Router) {
         .group(|route| {
             route.get("/challenges", admin::index);
             route.post("/challenges", admin::store);
+            route.post("/versions/{version_id}/validate", admin::validate_version);
             route.post("/versions/{version_id}/publish", admin::publish);
             route.get("/executions", admin::executions);
             route.post("/executions/{id}/retry", admin::retry_execution);

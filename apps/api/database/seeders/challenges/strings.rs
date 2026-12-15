@@ -319,7 +319,7 @@ pub fn challenges() -> Vec<ChallengeSpec> {
             starter_code: "function charFrequency(text) {\n    return {};\n}\n",
             hint_levels: make_hints(
                 "Setiap karakter pada string menjadi key di objek hasil dengan nilai jumlah kemunculannya.",
-                "Gunakan `Object.create(null)` atau objek biasa dengan `Object.hasOwn` agar aman terhadap properti bawaan.",
+                "Gunakan `Object.create(null)` atau `Object.prototype.hasOwnProperty.call` agar aman terhadap properti bawaan.",
                 "Buat `counts = {}`. Untuk tiap `ch` di `text`, set `counts[ch] = (counts[ch] || 0) + 1`.",
             ),
             editorial: make_editorial(

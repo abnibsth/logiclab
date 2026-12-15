@@ -1,5 +1,7 @@
 import { Form, Head, Link } from '@inertiajs/react';
 
+import { BrandLogo } from '@/components/BrandLogo';
+
 export default function Register() {
     return (
         <>
@@ -7,7 +9,7 @@ export default function Register() {
 
             <div className="flex min-h-screen flex-col justify-between bg-[var(--ll-canvas)] px-4 py-8 text-[var(--ll-text)]">
                 <header className="mx-auto flex w-full max-w-md items-center justify-between">
-                    <span className="text-[16px] font-semibold tracking-tight">LogicLab</span>
+                    <BrandLogo size={28} />
                     <Link
                         href="/login"
                         className="text-[13px] text-[var(--ll-text-secondary)] underline underline-offset-4 hover:text-[var(--ll-text)]"

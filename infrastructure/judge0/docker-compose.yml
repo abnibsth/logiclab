@@ -1,5 +1,6 @@
 # Local development Judge0 CE runner stack for LogicLab
 # Exposes HTTP API only on 127.0.0.1:2358 (avoids collisions with 5432/5433/55432/8000/8005).
+# Includes `cgroup: host` and rlimit flags in judge0.conf for Docker Desktop (WSL2 / cgroup v2) compatibility.
 # Production deployments must use dedicated host isolation, strict egress policies, and patched releases.
 
 services:
@@ -10,6 +11,7 @@ services:
     ports:
       - "127.0.0.1:2358:2358"
     privileged: true
+    cgroup: host
     restart: unless-stopped
     depends_on:
       - db
@@ -21,6 +23,7 @@ services:
     volumes:
       - ./judge0.conf:/judge0.conf:ro
     privileged: true
+    cgroup: host
     restart: unless-stopped
     depends_on:
       - db

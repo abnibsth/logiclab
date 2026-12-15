@@ -188,14 +188,14 @@ async fn seed_foundation_assessment_pack() -> laravel::Result<()> {
         AssessmentPack::slug.eq("foundation-30"),
         create!(AssessmentPack {
             title: "Foundation Coding Assessment",
-            role_label: "Foundation · 30 menit",
-            description: "Simulasi 30 menit berisi 3 soal fungsi dasar/mudah dan 1 soal debugging. Timer berjalan di server dan bertahan setelah refresh.",
+            role_label: "Fondasi Pemrograman",
+            description: "Evaluasi 3 soal fungsi logika dan 1 soal debugging secara mandiri tanpa hint atau editorial.",
             duration_sec: 1800,
             rules: json!([
-                "Batas waktu 30 menit berjalan segera setelah sesi dimulai dan tidak dapat dijeda.",
+                "Timer dikendalikan server sejak sesi dimulai dan tidak dapat dijeda.",
                 "Hint, editorial, dan detail hidden test case dinonaktifkan selama sesi berlangsung.",
-                "Kamu dapat berpindah soal secara bebas dan menandai soal untuk ditinjau ulang.",
-                "Jawaban tersimpan terakhir akan otomatis dikumpulkan saat waktu habis."
+                "Kamu bebas berpindah antar soal dan menandai soal untuk ditinjau ulang.",
+                "Jawaban tersimpan terakhir otomatis dikumpulkan saat batas waktu habis."
             ]),
             published_version: 1,
             active: true,

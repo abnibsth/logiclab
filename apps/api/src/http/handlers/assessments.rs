@@ -6,12 +6,14 @@ use laravel::prelude::*;
 use serde::Serialize;
 use serde_json::{Value, json};
 
+use crate::config::services::Judge0;
 use crate::jobs::ExecuteSubmission;
 use crate::models::{
     AssessmentAnswer, AssessmentPack, AssessmentPackItem, AssessmentSession, Challenge, ChallengeTopic,
     ChallengeVersion, LanguageTemplate, Submission, TestCase, Topic, User,
 };
 use crate::services::assessment::finalize_session;
+use crate::services::curriculum::{difficulty_rank, format_relative_time_id};
 
 #[laravel::input]
 #[validate(authenticated)]
@@ -43,6 +45,8 @@ struct PackSummary {
     description: String,
     duration_minutes: i32,
     question_count: usize,
+    difficulty_label: String,
+    language: String,
     rules: Value,
 }
 
@@ -56,7 +60,56 @@ struct SessionHistoryRow {
     finished_label: Option<String>,
 }
 
+fn clean_role_label(raw: &str) -> String {
+    let trimmed = raw.split('·').next().unwrap_or(raw).trim();
+    if trimmed.eq_ignore_ascii_case("foundation") || trimmed.is_empty() {
+        "Fondasi Pemrograman".to_owned()
+    } else {
+        trimmed.to_owned()
+    }
+}
+
+fn difficulty_id_label(difficulty: &str) -> &'static str {
+    match difficulty {
+        "beginner" => "Dasar",
+        "easy" => "Mudah",
+        "medium" => "Menengah",
+        "hard" => "Sulit",
+        _ => "Umum",
+    }
+}
+
+fn summarize_difficulties(difficulties: &[String]) -> String {
+    if difficulties.is_empty() {
+        return "Dasar".to_owned();
+    }
+    let mut min_rank = u8::MAX;
+    let mut max_rank = 0u8;
+    let mut min_label = "Dasar";
+    let mut max_label = "Dasar";
+
+    for diff in difficulties {
+        let rank = difficulty_rank(diff);
+        if rank < min_rank {
+            min_rank = rank;
+            min_label = difficulty_id_label(diff);
+        }
+        if rank > max_rank {
+            max_rank = rank;
+            max_label = difficulty_id_label(diff);
+        }
+    }
+
+    if min_label == max_label {
+        min_label.to_owned()
+    } else {
+        format!("{min_label} – {max_label}")
+    }
+}
+
 pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<Page> {
+    let now_ts = laravel::now().timestamp();
+
     let packs = AssessmentPack::query()
         .filter(AssessmentPack::active.eq(true))
         .order_by(AssessmentPack::id)
@@ -65,28 +118,54 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
 
     let pack_title_by_id: HashMap<u64, String> = packs.iter().map(|p| (p.id, p.title.clone())).collect();
 
-    let all_items = AssessmentPackItem::all().await?;
-    let mut item_counts: HashMap<(u64, i32), usize> = HashMap::new();
+    let versions = ChallengeVersion::query()
+        .filter(ChallengeVersion::status.eq("published"))
+        .get()
+        .await?;
+    let difficulty_by_version: HashMap<u64, String> = versions.into_iter().map(|v| (v.id, v.difficulty)).collect();
+
+    let all_items = AssessmentPackItem::query()
+        .order_by(AssessmentPackItem::display_order)
+        .get()
+        .await?;
+    let mut difficulties_by_pack: HashMap<(u64, i32), Vec<String>> = HashMap::new();
     for item in all_items {
-        *item_counts
-            .entry((item.assessment_pack_id, item.pack_version))
-            .or_default() += 1;
+        if let Some(diff) = difficulty_by_version.get(&item.challenge_version_id) {
+            difficulties_by_pack
+                .entry((item.assessment_pack_id, item.pack_version))
+                .or_default()
+                .push(diff.clone());
+        }
     }
 
+    // Only expose packs whose published question sets are genuinely populated and gradable.
     let pack_rows: Vec<PackSummary> = packs
         .into_iter()
-        .map(|p| {
-            let count = item_counts.get(&(p.id, p.published_version)).copied().unwrap_or(0);
-            PackSummary {
+        .filter_map(|p| {
+            let diffs = difficulties_by_pack.get(&(p.id, p.published_version))?;
+            if diffs.is_empty() {
+                return None;
+            }
+            let duration_minutes = (p.duration_sec / 60).max(1);
+            let description = if p.slug == "foundation-30" {
+                "Evaluasi 3 soal fungsi logika dan 1 soal debugging secara mandiri tanpa hint atau editorial."
+                    .to_owned()
+            } else {
+                p.description
+            };
+
+            Some(PackSummary {
                 id: p.id,
                 slug: p.slug,
                 title: p.title,
-                role_label: p.role_label,
-                description: p.description,
-                duration_minutes: (p.duration_sec / 60).max(1),
-                question_count: count,
+                role_label: clean_role_label(&p.role_label),
+                description,
+                duration_minutes,
+                question_count: diffs.len(),
+                difficulty_label: summarize_difficulties(diffs),
+                language: "JavaScript".to_owned(),
                 rules: p.rules,
-            }
+            })
         })
         .collect();
 
@@ -97,7 +176,6 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
         .get()
         .await?;
 
-    let now_ts = laravel::now().timestamp();
     let mut active_session_id: Option<u64> = None;
     let mut history: Vec<SessionHistoryRow> = Vec::new();
 
@@ -117,8 +195,8 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
                 .unwrap_or_else(|| "Assessment".to_owned()),
             status: session.status,
             score_percent: session.score_percent,
-            started_label: session.started_at.compact_for_humans(),
-            finished_label: session.finished_at.map(|ts| ts.compact_for_humans()),
+            started_label: format_relative_time_id(session.started_at, now_ts),
+            finished_label: session.finished_at.map(|ts| format_relative_time_id(ts, now_ts)),
         });
     }
 
@@ -139,7 +217,7 @@ pub async fn start_session(
     let now = laravel::now();
     let now_ts = now.timestamp();
 
-    // Enforce max 1 active session per user (idempotent redirect if one exists)
+    // Enforce max 1 active session per user (idempotent redirect if one already exists).
     let existing_active = AssessmentSession::query()
         .filter(AssessmentSession::user_id.eq(user.id) & AssessmentSession::status.eq("active"))
         .first()
@@ -151,6 +229,14 @@ pub async fn start_session(
         } else {
             return Ok(redirect!(show_session, active.id));
         }
+    }
+
+    // Prevent starting a new timed assessment when the isolated execution service is offline.
+    if !laravel::config().section::<Judge0>().is_configured() {
+        return Ok(Redirect::back().with(
+            "status",
+            "Simulasi berbatas waktu belum dapat dimulai karena layanan eksekusi kode sedang tidak tersedia.",
+        ));
     }
 
     let pack = AssessmentPack::query()
@@ -316,7 +402,7 @@ pub async fn show_session(
             session => json!({
                 "id": session.id,
                 "packTitle": pack.title,
-                "roleLabel": pack.role_label,
+                "roleLabel": clean_role_label(&pack.role_label),
                 "status": session.status,
                 "startedAt": session.started_at.to_string(),
                 "deadlineAt": session.deadline_at.to_string(),
@@ -529,11 +615,13 @@ pub async fn show_results(
             session => json!({
                 "id": session.id,
                 "packTitle": pack.title,
-                "roleLabel": pack.role_label,
+                "roleLabel": clean_role_label(&pack.role_label),
                 "status": session.status,
                 "scorePercent": session.score_percent,
                 "startedAt": session.started_at.to_string(),
                 "finishedAt": session.finished_at.map(|ts| ts.to_string()),
+                "startedLabel": format_relative_time_id(session.started_at, now_ts),
+                "finishedLabel": session.finished_at.map(|ts| format_relative_time_id(ts, now_ts)),
                 "summary": session.result_summary.unwrap_or_else(|| json!({})),
             }),
         },

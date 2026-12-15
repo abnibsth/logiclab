@@ -93,6 +93,9 @@ impl ExecuteSubmission {
                         completed_at: laravel::now(),
                     })
                     .await?;
+                    if submission.mode == "submit" && submission.assessment_session_id.is_some() {
+                        record_assessment_submission_score(&submission).await?;
+                    }
                     return Ok(());
                 }
                 RunnerOutcome::SystemError { message } => {
@@ -103,6 +106,9 @@ impl ExecuteSubmission {
                         completed_at: laravel::now(),
                     })
                     .await?;
+                    if submission.mode == "submit" && submission.assessment_session_id.is_some() {
+                        record_assessment_submission_score(&submission).await?;
+                    }
                     return Ok(());
                 }
                 RunnerOutcome::CompilationError { message } => {
@@ -470,28 +476,56 @@ async fn record_learning_progress(
         "Jadwal pengulangan mandiri"
     };
 
+    let now = laravel::now();
+    let now_ts = now.timestamp();
+
     match existing_review {
         Some(mut item) => {
-            let next_days = next_review_interval_days(item.interval_days, accepted, assisted);
-            let next_due = laravel::now().plus(next_days.days()).timestamp();
-            let next_count = if accepted && !assisted {
-                item.review_count + 1
-            } else {
-                item.review_count
-            };
+            let was_due = item.due_at <= now_ts;
 
-            update!(item {
-                due_at: next_due,
-                interval_days: next_days,
-                review_count: next_count,
-                last_result: &submission.status,
-                reason,
-            })
-            .await?;
+            if !accepted || assisted {
+                let next_days = next_review_interval_days(item.interval_days, accepted, assisted);
+                let next_due = now.plus(next_days.days()).timestamp();
+                update!(item {
+                    due_at: next_due,
+                    interval_days: next_days,
+                    last_result: &submission.status,
+                    reason,
+                })
+                .await?;
+            } else if was_due {
+                let next_days = next_review_interval_days(item.interval_days, true, false);
+                let next_due = now.plus(next_days.days()).timestamp();
+                let next_count = item.review_count + 1;
+                update!(item {
+                    due_at: next_due,
+                    interval_days: next_days,
+                    review_count: next_count,
+                    last_result: &submission.status,
+                    reason,
+                })
+                .await?;
+            } else if item.last_result != "accepted" || item.interval_days <= 1 {
+                let next_days = next_review_interval_days(item.interval_days, true, false);
+                let next_due = now.plus(next_days.days()).timestamp();
+                update!(item {
+                    due_at: next_due,
+                    interval_days: next_days,
+                    last_result: &submission.status,
+                    reason,
+                })
+                .await?;
+            } else {
+                // Already accepted independently and not yet due: preserve schedule & review_count.
+                update!(item {
+                    last_result: &submission.status,
+                })
+                .await?;
+            }
         }
         None => {
             let next_days = next_review_interval_days(0, accepted, assisted);
-            let next_due = laravel::now().plus(next_days.days()).timestamp();
+            let next_due = now.plus(next_days.days()).timestamp();
 
             create!(ReviewItem {
                 user_id: submission.user_id,

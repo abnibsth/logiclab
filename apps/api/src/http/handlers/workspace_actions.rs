@@ -1,5 +1,6 @@
 use laravel::model::{create, update};
 use laravel::prelude::*;
+use laravel::rate_limit::{self, Limit};
 use serde::Serialize;
 use serde_json::{Value, json};
 
@@ -175,6 +176,39 @@ async fn enqueue_execution(user: User, input: ExecuteCodeInput, mode: &str) -> l
             )
                 .into_response());
         }
+    }
+
+    // Per-user execution rate limit and bounded active concurrency.
+    let rate_limit = if mode == "run" {
+        Limit::per_minute(20)
+    } else {
+        Limit::per_minute(10)
+    };
+    let rate_key = format!("exec:{mode}:{}", user.id);
+    if rate_limit::attempt(&rate_key, rate_limit).await?.is_err() {
+        return Ok((
+            StatusCode::TOO_MANY_REQUESTS,
+            Json(json!({
+                "code": "rate_limited",
+                "message": "Terlalu banyak permintaan eksekusi dalam satu menit. Tunggu sebentar lalu coba lagi.",
+            })),
+        )
+            .into_response());
+    }
+
+    let active_jobs = Submission::query()
+        .filter(Submission::user_id.eq(user.id) & Submission::status.is_in(["queued", "running"]))
+        .count()
+        .await?;
+    if active_jobs >= 2 {
+        return Ok((
+            StatusCode::TOO_MANY_REQUESTS,
+            Json(json!({
+                "code": "too_many_active_executions",
+                "message": "Masih ada eksekusi sebelumnya yang sedang diproses. Tunggu hingga selesai sebelum mengirim ulang.",
+            })),
+        )
+            .into_response());
     }
 
     let submission = create!(Submission {

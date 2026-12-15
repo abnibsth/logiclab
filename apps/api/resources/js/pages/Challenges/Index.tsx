@@ -2,6 +2,7 @@ import { Head, Link, router } from '@inertiajs/react';
 import { type FormEvent, type KeyboardEvent, type MouseEvent, useEffect, useRef, useState } from 'react';
 
 import { CustomSelect, type SelectOption } from '@/components/CustomSelect';
+import { DifficultyIndicator } from '@/components/DifficultyIndicator';
 import {
     IconAlertCircle,
     IconBookmark,
@@ -115,7 +116,6 @@ export default function ChallengesIndex({
     const latestFiltersRef = useRef(filters);
     latestFiltersRef.current = filters;
 
-    // Sync local search input if URL filter changes externally (e.g. Reset filter or browser Back).
     useEffect(() => {
         setQ(filters.q);
     }, [filters.q]);
@@ -161,7 +161,6 @@ export default function ChallengesIndex({
         });
     }
 
-    // Debounced search query synchronization.
     useEffect(() => {
         if (isInitialMount.current) {
             isInitialMount.current = false;
@@ -237,6 +236,11 @@ export default function ChallengesIndex({
         router.visit(`/app/challenges/${slug}`);
     }
 
+    function toggleSortColumn(sortKey: 'recommended' | 'difficulty' | 'time') {
+        const nextSort = filters.sort === sortKey ? 'recommended' : sortKey;
+        navigateWithFilters({ sort: nextSort }, { resetPage: true });
+    }
+
     const topicOptions: SelectOption[] = [
         { value: '', label: 'Semua topik' },
         ...topics.map((topic) => ({
@@ -248,8 +252,7 @@ export default function ChallengesIndex({
 
     const selectedTopic = topics.find((t) => t.slug === filters.topic);
 
-    const activeStatusTab =
-        filters.status === 'solved' || filters.status === 'reviewed' ? 'completed' : filters.status;
+    const activeStatusTab = filters.status === 'solved' || filters.status === 'reviewed' ? 'completed' : filters.status;
 
     const statusTabs = [
         { value: '', label: 'Semua', count: tabCounts.all },
@@ -260,10 +263,10 @@ export default function ChallengesIndex({
 
     const hasActiveFilters = Boolean(
         filters.q ||
-            filters.topic ||
-            filters.difficulty ||
-            filters.status ||
-            (filters.sort && filters.sort !== 'recommended'),
+        filters.topic ||
+        filters.difficulty ||
+        filters.status ||
+        (filters.sort && filters.sort !== 'recommended'),
     );
 
     const completionPercent =
@@ -277,19 +280,19 @@ export default function ChallengesIndex({
         <AppShell title="Daftar soal">
             <Head title="Daftar soal — LogicLab" />
 
-            <div className="space-y-6">
+            <div className="space-y-5">
                 {/* Header & compact real curriculum progress */}
-                <header className="flex flex-col justify-between gap-5 border-b border-[var(--ll-border)] pb-5 sm:flex-row sm:items-end">
+                <header className="flex flex-col justify-between gap-4 border-b border-[var(--ll-border)] pb-4 sm:flex-row sm:items-end">
                     <div>
-                        <h1 className="text-[26px] leading-[1.2] font-semibold tracking-tight text-[var(--ll-text)] sm:text-[28px]">
+                        <h1 className="text-[26px] leading-[1.2] font-semibold tracking-tight text-[var(--ll-text)]">
                             Daftar soal
                         </h1>
-                        <p className="mt-1.5 text-[14px] text-[var(--ll-text-secondary)]">
-                            Kurikulum terurut berdasarkan prasyarat topik untuk JavaScript.
+                        <p className="mt-1 text-[13.5px] text-[var(--ll-text-secondary)]">
+                            Disusun sesuai urutan prasyarat kurikulum JavaScript.
                         </p>
                     </div>
 
-                    <div className="w-full rounded-[8px] border border-[var(--ll-border)] bg-[var(--ll-surface)] px-4 py-3 sm:w-72">
+                    <div className="w-full rounded-[8px] border border-[var(--ll-border)] bg-[var(--ll-surface)] px-4 py-2.5 sm:w-72">
                         <div className="flex items-baseline justify-between gap-2">
                             <span className="text-[12px] font-medium text-[var(--ll-text-secondary)]">
                                 Progres kurikulum
@@ -333,7 +336,7 @@ export default function ChallengesIndex({
                                     role="tab"
                                     aria-selected={selected}
                                     onClick={() => navigateWithFilters({ status: tab.value }, { resetPage: true })}
-                                    className={`inline-flex shrink-0 items-center gap-2 border-b-2 px-3 py-2.5 text-[13.5px] transition-colors duration-150 ${
+                                    className={`inline-flex shrink-0 items-center gap-2 border-b-2 px-3 py-2 text-[13.5px] transition-colors duration-150 ${
                                         selected
                                             ? 'border-[var(--ll-primary)] font-medium text-[var(--ll-text)]'
                                             : 'border-transparent text-[var(--ll-text-secondary)] hover:border-[var(--ll-border)] hover:text-[var(--ll-text)]'
@@ -467,13 +470,13 @@ export default function ChallengesIndex({
                     </div>
                 )}
 
-                {/* Main challenge table or empty state */}
+                {/* Main challenge table with sticky headers or empty state */}
                 {challenges.length === 0 ? (
-                    <div className="rounded-[10px] border border-[var(--ll-border)] bg-[var(--ll-surface)] px-6 py-12 text-center">
-                        <span className="mx-auto flex h-10 w-10 items-center justify-center rounded-[8px] bg-[var(--ll-muted)] text-[var(--ll-text-secondary)]">
-                            <IconSearch size={18} />
+                    <div className="rounded-[10px] border border-[var(--ll-border)] bg-[var(--ll-surface)] px-6 py-10 text-center">
+                        <span className="mx-auto flex h-9 w-9 items-center justify-center rounded-[8px] bg-[var(--ll-muted)] text-[var(--ll-text-secondary)]">
+                            <IconSearch size={17} />
                         </span>
-                        <p className="mt-3 text-[15px] font-medium text-[var(--ll-text)]">
+                        <p className="mt-3 text-[14.5px] font-medium text-[var(--ll-text)]">
                             {activeStatusTab === 'completed' && !filters.q && !filters.topic && !filters.difficulty
                                 ? 'Belum ada soal yang selesai dikerjakan.'
                                 : activeStatusTab === 'in_progress' &&
@@ -483,16 +486,11 @@ export default function ChallengesIndex({
                                   ? 'Belum ada soal yang sedang dikerjakan.'
                                   : 'Tidak ada soal yang cocok dengan filter saat ini.'}
                         </p>
-                        <p className="mt-1 text-[13px] text-[var(--ll-text-secondary)]">
-                            {hasActiveFilters
-                                ? 'Ubah kata kunci pencarian atau atur ulang filter untuk melihat soal lainnya.'
-                                : 'Mulai dari soal pertama di jalur dasar untuk membangun progres.'}
-                        </p>
                         {hasActiveFilters && (
                             <button
                                 type="button"
                                 onClick={clearFilters}
-                                className="mt-5 inline-flex h-9 items-center rounded-[6px] border border-[var(--ll-outline)] bg-[var(--ll-surface)] px-4 text-[13px] font-medium text-[var(--ll-text)] transition-colors duration-150 hover:bg-[var(--ll-muted)]"
+                                className="mt-4 inline-flex h-9 items-center rounded-[6px] border border-[var(--ll-outline)] bg-[var(--ll-surface)] px-4 text-[13px] font-medium text-[var(--ll-text)] transition-colors duration-150 hover:bg-[var(--ll-muted)]"
                             >
                                 Hapus semua filter
                             </button>
@@ -504,23 +502,65 @@ export default function ChallengesIndex({
                         className="overflow-hidden rounded-[10px] border border-[var(--ll-border)] bg-[var(--ll-surface)]"
                     >
                         {isLoading && (
-                            <div
-                                aria-hidden="true"
-                                className="h-0.5 w-full animate-pulse bg-[var(--ll-primary)]"
-                            />
+                            <div aria-hidden="true" className="h-0.5 w-full animate-pulse bg-[var(--ll-primary)]" />
                         )}
 
-                        <div className="overflow-x-auto">
+                        <div className="max-h-[calc(100vh-19rem)] min-h-[260px] overflow-auto">
                             <table className="w-full border-collapse text-left">
                                 <thead>
-                                    <tr className="border-b border-[var(--ll-border)] bg-[var(--ll-canvas)]/70 text-[12px] font-medium text-[var(--ll-text-secondary)]">
-                                        <th className="w-[152px] py-3 pr-3 pl-4">Status</th>
-                                        <th className="w-[56px] px-2 py-3 font-mono">#</th>
-                                        <th className="px-3 py-3">Judul soal</th>
-                                        <th className="hidden px-3 py-3 md:table-cell">Topik</th>
-                                        <th className="hidden w-[112px] px-3 py-3 sm:table-cell">Level</th>
-                                        <th className="hidden w-[104px] py-3 pr-4 pl-3 text-right sm:table-cell">
-                                            Estimasi
+                                    <tr className="text-[12px] font-medium text-[var(--ll-text-secondary)]">
+                                        <th className="sticky top-0 z-10 w-[156px] bg-[var(--ll-canvas)] py-3 pr-3 pl-4 shadow-[inset_0_-1px_0_var(--ll-border)]">
+                                            Status
+                                        </th>
+                                        <th className="sticky top-0 z-10 w-[56px] bg-[var(--ll-canvas)] px-2 py-3 font-mono shadow-[inset_0_-1px_0_var(--ll-border)]">
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    navigateWithFilters({ sort: 'recommended' }, { resetPage: true })
+                                                }
+                                                aria-label="Urutkan berdasarkan urutan kurikulum"
+                                                className={`inline-flex items-center gap-1 hover:text-[var(--ll-text)] ${
+                                                    filters.sort === 'recommended'
+                                                        ? 'font-semibold text-[var(--ll-text)]'
+                                                        : ''
+                                                }`}
+                                            >
+                                                #
+                                            </button>
+                                        </th>
+                                        <th className="sticky top-0 z-10 bg-[var(--ll-canvas)] px-3 py-3 shadow-[inset_0_-1px_0_var(--ll-border)]">
+                                            Judul soal
+                                        </th>
+                                        <th className="sticky top-0 z-10 hidden bg-[var(--ll-canvas)] px-3 py-3 shadow-[inset_0_-1px_0_var(--ll-border)] md:table-cell">
+                                            Topik
+                                        </th>
+                                        <th className="sticky top-0 z-10 hidden w-[124px] bg-[var(--ll-canvas)] px-3 py-3 shadow-[inset_0_-1px_0_var(--ll-border)] sm:table-cell">
+                                            <button
+                                                type="button"
+                                                onClick={() => toggleSortColumn('difficulty')}
+                                                aria-label="Urutkan berdasarkan tingkat kesulitan"
+                                                className={`inline-flex items-center gap-1 hover:text-[var(--ll-text)] ${
+                                                    filters.sort === 'difficulty'
+                                                        ? 'font-semibold text-[var(--ll-text)]'
+                                                        : ''
+                                                }`}
+                                            >
+                                                <span>Level</span>
+                                                {filters.sort === 'difficulty' && <span aria-hidden="true">↑</span>}
+                                            </button>
+                                        </th>
+                                        <th className="sticky top-0 z-10 hidden w-[108px] bg-[var(--ll-canvas)] py-3 pr-4 pl-3 text-right shadow-[inset_0_-1px_0_var(--ll-border)] sm:table-cell">
+                                            <button
+                                                type="button"
+                                                onClick={() => toggleSortColumn('time')}
+                                                aria-label="Urutkan berdasarkan estimasi waktu"
+                                                className={`inline-flex items-center gap-1 hover:text-[var(--ll-text)] ${
+                                                    filters.sort === 'time' ? 'font-semibold text-[var(--ll-text)]' : ''
+                                                }`}
+                                            >
+                                                <span>Estimasi</span>
+                                                {filters.sort === 'time' && <span aria-hidden="true">↑</span>}
+                                            </button>
                                         </th>
                                     </tr>
                                 </thead>
@@ -551,7 +591,7 @@ export default function ChallengesIndex({
                                                 onClick={(event) => handleRowClick(event, item.slug)}
                                                 className="group cursor-pointer transition-colors duration-100 hover:bg-[var(--ll-muted)]/60 focus-within:bg-[var(--ll-muted)]/75"
                                             >
-                                                <td className="py-3.5 pr-3 pl-4 align-middle">
+                                                <td className="py-3 pr-3 pl-4 align-middle">
                                                     <span
                                                         className={`inline-flex items-center gap-2 text-[12.5px] font-medium ${statusTone}`}
                                                     >
@@ -562,11 +602,11 @@ export default function ChallengesIndex({
                                                     </span>
                                                 </td>
 
-                                                <td className="px-2 py-3.5 align-middle font-mono text-[12.5px] text-[var(--ll-text-secondary)] tabular-nums">
+                                                <td className="px-2 py-3 align-middle font-mono text-[12.5px] text-[var(--ll-text-secondary)] tabular-nums">
                                                     {formatChallengeNumber(item.number)}
                                                 </td>
 
-                                                <td className="px-3 py-3.5 align-middle">
+                                                <td className="px-3 py-3 align-middle">
                                                     <div className="flex flex-wrap items-center gap-2">
                                                         <Link
                                                             href={`/app/challenges/${item.slug}`}
@@ -610,7 +650,7 @@ export default function ChallengesIndex({
                                                     </p>
                                                 </td>
 
-                                                <td className="hidden px-3 py-3.5 align-middle md:table-cell">
+                                                <td className="hidden px-3 py-3 align-middle md:table-cell">
                                                     <span className="block text-[13px] text-[var(--ll-text-secondary)]">
                                                         {item.topic_name}
                                                     </span>
@@ -621,11 +661,11 @@ export default function ChallengesIndex({
                                                     )}
                                                 </td>
 
-                                                <td className="hidden px-3 py-3.5 align-middle text-[13px] text-[var(--ll-text)] sm:table-cell">
-                                                    {formatDifficulty(item.difficulty)}
+                                                <td className="hidden px-3 py-3 align-middle sm:table-cell">
+                                                    <DifficultyIndicator difficulty={item.difficulty} />
                                                 </td>
 
-                                                <td className="hidden py-3.5 pr-4 pl-3 text-right align-middle font-mono text-[12.5px] text-[var(--ll-text-secondary)] tabular-nums sm:table-cell">
+                                                <td className="hidden py-3 pr-4 pl-3 text-right align-middle font-mono text-[12.5px] text-[var(--ll-text-secondary)] tabular-nums sm:table-cell">
                                                     {item.estimated_minutes} mnt
                                                 </td>
                                             </tr>

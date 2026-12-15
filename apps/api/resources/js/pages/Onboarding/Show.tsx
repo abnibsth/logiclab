@@ -1,6 +1,8 @@
 import { Form, Head, router } from '@inertiajs/react';
 import { useState } from 'react';
 
+import { BrandLogo } from '@/components/BrandLogo';
+
 interface DiagnosticOption {
     value: string;
     label: string;
@@ -36,6 +38,9 @@ export default function OnboardingShow({ initial, diagnosticItems }: Props) {
             <Head title="Rencana belajar — LogicLab" />
 
             <div className="min-h-screen bg-[var(--ll-canvas)] px-4 py-10 text-[var(--ll-text)]">
+                <div className="mx-auto mb-6 w-full max-w-2xl">
+                    <BrandLogo size={28} />
+                </div>
                 <main className="mx-auto w-full max-w-2xl rounded-[10px] border border-[var(--ll-border)] bg-[var(--ll-surface)] p-6 md:p-8">
                     <p className="text-[12px] text-[var(--ll-text-secondary)]">Langkah awal</p>
                     <h1 className="mt-1 text-[28px] leading-[1.2] font-semibold tracking-tight">

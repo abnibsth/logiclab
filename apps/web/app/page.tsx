@@ -1,427 +1,327 @@
-const APP_URL = (
-  process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:8005"
-).replace(/\/+$/, "");
+import type { Metadata } from "next";
+import Link from "next/link";
+import { ClosingCta } from "@/components/ClosingCta";
+import { HeroWorkspacePreview } from "@/components/HeroWorkspacePreview";
+import { IconArrowRight, IconLock, IconTimer } from "@/components/Icons";
+import { QuickChallenge } from "@/components/QuickChallenge";
+import { SiteShell } from "@/components/SiteShell";
+import {
+  CURRICULUM_STAGES,
+  LEARNING_CATEGORIES,
+  PRODUCT_FACTS,
+  appPath,
+} from "@/lib/config";
 
-const CURRICULUM_ROWS = [
-  {
-    number: "01",
-    days: "Hari 1–15",
-    topic: "Fondasi Logika & Fungsi",
-    outcome:
-      "Percabangan, loop, batas integer, dan kontrak fungsi murni tanpa ketergantungan console.",
+export const metadata: Metadata = {
+  title: {
+    absolute: "LogicLab — Belajar Berpikir Seperti Seorang Engineer",
   },
-  {
-    number: "02",
-    days: "Hari 16–35",
-    topic: "String, Array & Hash Map",
-    outcome:
-      "Frekuensi karakter, pencarian pasangan O(n), dua pointer, dan pencegahan kesalahan indeks.",
+  description:
+    "Platform latihan coding mandiri dan persiapan technical interview: 40 soal algoritma, logika bisnis backend, debugging, review otomatis, dan simulasi berbatas waktu.",
+  alternates: {
+    canonical: "/",
   },
-  {
-    number: "03",
-    days: "Hari 36–55",
-    topic: "Struktur Data & Pencarian",
-    outcome:
-      "Stack, queue, binary search, pengurutan tanpa built-in sort, serta penalaran kompleksitas.",
+  openGraph: {
+    title: "LogicLab — Belajar Berpikir Seperti Seorang Engineer",
+    description:
+      "Latih pemecahan masalah coding secara mandiri lewat 40 soal terkurasi, test case deterministik, jadwal review otomatis, dan simulasi 30 menit.",
+    url: "/",
   },
-  {
-    number: "04",
-    days: "Hari 56–75",
-    topic: "Logika Bisnis Backend & Debugging",
-    outcome:
-      "Kalkulasi rupiah integer, aturan diskon/stok, perbaikan bug nyata, dan kasus batas produksi.",
-  },
-  {
-    number: "05",
-    days: "Hari 76–90",
-    topic: "Review & Simulasi Terukur",
-    outcome:
-      "Pengulangan terjadwal (1/3/7/14/30 hari) dan latihan di bawah batas waktu berbasis server.",
-  },
-];
+};
 
-export default function Home() {
+export default function HomePage() {
   return (
-    <div className="min-h-screen bg-[var(--ll-canvas)] text-[var(--ll-text)]">
-      {/* Minimal Header */}
-      <header className="mx-auto flex h-16 max-w-[1320px] items-center justify-between px-6 md:px-12">
-        <a
-          href="#"
-          className="text-[16px] font-semibold tracking-tight text-[var(--ll-text)]"
-        >
-          LogicLab
-        </a>
-
-        <nav
-          aria-label="Navigasi halaman"
-          className="hidden items-center gap-8 text-[14px] text-[var(--ll-text-secondary)] md:flex"
-        >
-          <a href="#cara-kerja" className="hover:text-[var(--ll-text)]">
-            Cara kerja
-          </a>
-          <a href="#kurikulum" className="hover:text-[var(--ll-text)]">
-            Kurikulum
-          </a>
-          <a href="#contoh-soal" className="hover:text-[var(--ll-text)]">
-            Contoh soal
-          </a>
-        </nav>
-
-        <div className="flex items-center gap-4 text-[14px]">
-          <a
-            href={`${APP_URL}/login`}
-            className="text-[var(--ll-text-secondary)] hover:text-[var(--ll-text)]"
-          >
-            Masuk
-          </a>
-          <a
-            href={`${APP_URL}/register`}
-            className="rounded-[6px] bg-[var(--ll-primary)] px-4 py-2 font-medium text-[var(--ll-primary-fg)] transition-colors duration-150 hover:bg-black"
-          >
-            Mulai latihan
-          </a>
-        </div>
-      </header>
-
-      <main>
-        {/* Editorial Hero */}
-        <section className="mx-auto max-w-[1320px] px-6 pt-6 pb-20 md:px-12 md:pb-28">
-          <div className="relative overflow-hidden rounded-[22px] bg-[var(--ll-editor-canvas)] px-7 py-14 text-[var(--ll-editor-text)] md:px-14 md:py-20">
-            {/* Subtle architectural grid lines (monochrome, flat, no gradients) */}
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 opacity-20"
-              style={{
-                backgroundImage:
-                  "linear-gradient(to right, #383838 1px, transparent 1px), linear-gradient(to bottom, #383838 1px, transparent 1px)",
-                backgroundSize: "64px 64px",
-              }}
-            />
-
-            <div className="relative grid grid-cols-1 gap-12 lg:grid-cols-12 lg:items-end">
-              <div className="lg:col-span-8">
-                <p className="font-mono text-[12px] tracking-wide text-[var(--ll-editor-secondary)]">
-                  THINK FIRST. CODE BETTER.
-                </p>
-                <h1 className="mt-5 text-[clamp(40px,5.3vw,76px)] leading-[1.04] font-medium tracking-[-0.025em] text-[var(--ll-editor-text)]">
-                  Belajar berpikir, bukan menghafal kode.
-                </h1>
-                <p className="mt-6 max-w-xl text-[16px] leading-[1.55] text-[var(--ll-editor-secondary)]">
-                  Ruang latihan pemrograman dan persiapan technical interview.
-                  Kerjakan soal secara mandiri, uji dengan test case
-                  deterministik, dan ulangi pola yang masih lemah dengan jadwal
-                  terukur.
-                </p>
-
-                <div className="mt-8 flex flex-wrap items-center gap-6">
-                  <a
-                    href={`${APP_URL}/register`}
-                    className="rounded-[6px] bg-[var(--ll-editor-text)] px-5 py-3 text-[14px] font-medium text-[var(--ll-text)] transition-colors duration-150 hover:bg-white"
-                  >
-                    Mulai latihan
-                  </a>
-                  <a
-                    href="#contoh-soal"
-                    className="text-[14px] text-[var(--ll-editor-text)] underline underline-offset-4 hover:text-[var(--ll-editor-secondary)]"
-                  >
-                    Lihat contoh soal →
-                  </a>
-                </div>
-              </div>
-
-              <div className="border-t border-[var(--ll-editor-border)] pt-6 lg:col-span-4 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-8">
-                <p className="text-[12px] text-[var(--ll-editor-secondary)]">
-                  Alur latihan harian
-                </p>
-                <ol className="mt-3 space-y-2 font-mono text-[13px] text-[var(--ll-editor-text)]">
-                  <li>01. Pilih soal sesuai jalur</li>
-                  <li>02. Rumuskan pendekatan & batas</li>
-                  <li>03. Run publik, lalu Submit hidden</li>
-                  <li>04. Catat kesalahan & jadwalkan review</li>
-                </ol>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Editorial Split */}
-        <section
-          id="cara-kerja"
-          className="mx-auto max-w-[1320px] border-t border-[var(--ll-border)] px-6 py-20 md:px-12 md:py-24"
-        >
-          <div className="max-w-2xl">
-            <p className="font-mono text-[12px] text-[var(--ll-text-secondary)]">
-              CARA KERJA
+    <SiteShell>
+      {/* 1. Split Hero & Real Workspace Preview */}
+      <section className="mx-auto max-w-[1360px] px-6 pt-10 pb-12 lg:px-10 lg:pt-14 lg:pb-14">
+        <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-center lg:gap-12">
+          <div className="lg:col-span-5">
+            <p className="inline-flex items-center gap-2 text-[13px] font-medium text-[var(--ll-text-secondary)]">
+              <span
+                aria-hidden="true"
+                className="h-1.5 w-1.5 rounded-full bg-[var(--ll-primary)]"
+              />
+              <span>Latihan coding &amp; persiapan technical interview</span>
             </p>
-            <h2 className="mt-3 text-[32px] leading-[1.12] font-medium tracking-[-0.02em] md:text-[44px]">
-              Dari logika dasar sampai technical interview.
-            </h2>
-          </div>
 
-          <div className="mt-12 grid grid-cols-1 gap-6 lg:grid-cols-12">
-            {/* Larger left preview */}
-            <div className="rounded-[10px] border border-[var(--ll-border)] bg-[var(--ll-surface)] p-6 lg:col-span-7">
-              <div className="flex items-center justify-between border-b border-[var(--ll-border)] pb-3 text-[12px] text-[var(--ll-text-secondary)]">
-                <span>Pratinjau workspace — contoh statis</span>
-                <span className="font-mono">solution.js</span>
-              </div>
-              <pre className="mt-4 overflow-x-auto rounded-[8px] bg-[var(--ll-editor-canvas)] p-4 font-mono text-[13px] leading-[1.6] text-[var(--ll-editor-text)]">
-{`function calculateTotal(subtotal, shippingFee) {
-  let discount = 0;
-  if (subtotal >= 500000) discount = Math.floor((subtotal * 20) / 100);
-  else if (subtotal >= 100000) discount = Math.floor((subtotal * 10) / 100);
+            <h1 className="mt-4 text-[clamp(36px,4.2vw,56px)] leading-[1.06] font-semibold tracking-[-0.03em] text-[var(--ll-text)]">
+              Belajar berpikir seperti seorang engineer.
+            </h1>
 
-  const shipping = subtotal >= 300000 ? 0 : shippingFee;
-  return { discount, shipping, total: subtotal - discount + shipping };
-}`}
-              </pre>
-              <p className="mt-4 text-[14px] leading-[1.55] text-[var(--ll-text-secondary)]">
-                Selain soal algoritma klasik, LogicLab menyertakan kasus logika
-                bisnis backend dan debugging kode yang sering muncul di tes
-                teknis.
-              </p>
-            </div>
+            <p className="mt-4 max-w-[46ch] text-[15.5px] leading-[1.6] text-[var(--ll-text-secondary)]">
+              Berhenti sekadar menyalin solusi tutorial atau AI. Latih
+              algoritma, aturan bisnis backend, dan debugging dengan validasi
+              test case deterministik serta jadwal review otomatis.
+            </p>
 
-            {/* Two smaller right panels */}
-            <div className="flex flex-col gap-6 lg:col-span-5">
-              <div className="flex-1 rounded-[10px] border border-[var(--ll-border)] bg-[var(--ll-surface)] p-6">
-                <p className="text-[12px] text-[var(--ll-text-secondary)]">
-                  Penilaian deterministik
-                </p>
-                <h3 className="mt-1.5 text-[18px] font-semibold">
-                  Test case berversi, bukan opini AI
-                </h3>
-                <p className="mt-2 text-[14px] leading-[1.55] text-[var(--ll-text-secondary)]">
-                  Tombol Run menguji kasus publik dan input kustom. Tombol
-                  Submit menilai solusi terhadap seluruh hidden test case di
-                  sisi server tanpa membocorkan fixture tersembunyi.
-                </p>
-              </div>
-
-              <div className="flex-1 rounded-[10px] border border-[var(--ll-border)] bg-[var(--ll-muted)] p-6">
-                <p className="text-[12px] text-[var(--ll-text-secondary)]">
-                  Retensi jangka panjang
-                </p>
-                <h3 className="mt-1.5 text-[18px] font-semibold">
-                  Pengulangan otomatis 1 · 3 · 7 · 14 · 30 hari
-                </h3>
-                <p className="mt-2 text-[14px] leading-[1.55] text-[var(--ll-text-secondary)]">
-                  Soal yang selesai dengan hint atau sempat gagal dijadwalkan
-                  ulang besok. Soal yang selesai mandiri naik intervalnya agar
-                  kamu benar-benar bisa mengerjakannya lagi tanpa contekan.
-                </p>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Three unequal-width feature panels */}
-        <section className="mx-auto max-w-[1320px] border-t border-[var(--ll-border)] px-6 py-20 md:px-12">
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-            <div className="rounded-[10px] border border-[var(--ll-border)] bg-[var(--ll-surface)] p-6 lg:col-span-3">
-              <p className="font-mono text-[12px] text-[var(--ll-text-secondary)]">
-                01 / PRACTICE
-              </p>
-              <h3 className="mt-2 text-[20px] font-semibold">
-                Hint bertahap 3 level
-              </h3>
-              <p className="mt-2 text-[14px] leading-[1.55] text-[var(--ll-text-secondary)]">
-                Buka klarifikasi, teknik, lalu pseudocode secara berurutan jika
-                buntu. Editorial hanya terbuka setelah selesai atau kamu memilih
-                membukanya secara sadar.
-              </p>
-            </div>
-
-            <div className="rounded-[10px] bg-[var(--ll-editor-canvas)] p-6 text-[var(--ll-editor-text)] lg:col-span-6">
-              <p className="font-mono text-[12px] text-[var(--ll-editor-secondary)]">
-                02 / ISOLATED EXECUTION
-              </p>
-              <h3 className="mt-2 text-[20px] font-semibold">
-                Draft tersimpan otomatis, hasil jujur
-              </h3>
-              <p className="mt-2 text-[14px] leading-[1.55] text-[var(--ll-editor-secondary)]">
-                Kode tersimpan otomatis dengan deteksi konflik revisi antar-tab.
-                Jika layanan runner sedang tidak tersedia, sistem melaporkannya
-                secara eksplisit tanpa menyalahkan kode kamu.
-              </p>
-              <div className="mt-5 flex flex-wrap gap-6 border-t border-[var(--ll-editor-border)] pt-4 font-mono text-[12px] text-[var(--ll-editor-secondary)]">
-                <span>Batas CPU: 2s / kasus</span>
-                <span>Memori: 256 MiB</span>
-                <span>Tanpa akses jaringan</span>
-              </div>
-            </div>
-
-            <div className="rounded-[10px] border border-[var(--ll-border)] bg-[var(--ll-surface)] p-6 lg:col-span-3">
-              <p className="font-mono text-[12px] text-[var(--ll-text-secondary)]">
-                03 / EVIDENCE
-              </p>
-              <h3 className="mt-2 text-[20px] font-semibold">
-                Progres tanpa angka palsu
-              </h3>
-              <p className="mt-2 text-[14px] leading-[1.55] text-[var(--ll-text-secondary)]">
-                Bedakan antara soal yang selesai mandiri dan yang dibantu hint.
-                Tidak ada skor kesiapan kerja yang dibuat-buat.
-              </p>
-            </div>
-          </div>
-        </section>
-
-        {/* Curriculum typographic rows */}
-        <section
-          id="kurikulum"
-          className="mx-auto max-w-[1320px] border-t border-[var(--ll-border)] px-6 py-20 md:px-12"
-        >
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <p className="font-mono text-[12px] text-[var(--ll-text-secondary)]">
-                KURIKULUM 90 HARI (SARAN JALUR)
-              </p>
-              <h2 className="mt-2 text-[32px] leading-[1.15] font-medium tracking-[-0.02em]">
-                Urutan materi yang terstruktur.
-              </h2>
-            </div>
-            <a
-              href={`${APP_URL}/app/challenges`}
-              className="text-[14px] font-medium underline underline-offset-4 hover:text-[var(--ll-text-secondary)]"
-            >
-              Buka daftar soal →
-            </a>
-          </div>
-
-          <ol className="mt-10 divide-y divide-[var(--ll-border)] border-y border-[var(--ll-border)]">
-            {CURRICULUM_ROWS.map((row) => (
-              <li
-                key={row.number}
-                className="grid grid-cols-1 gap-3 py-5 md:grid-cols-12 md:items-baseline"
+            <div className="mt-7 flex flex-wrap items-center gap-3">
+              <a
+                href={appPath("/register")}
+                className="inline-flex h-11 items-center gap-2 rounded-[6px] bg-[var(--ll-primary)] px-5 text-[14px] font-medium text-[var(--ll-primary-fg)] transition-colors duration-150 hover:bg-black"
               >
-                <span className="font-mono text-[13px] text-[var(--ll-text-secondary)] md:col-span-1">
-                  {row.number}
+                <span>Mulai latihan</span>
+                <IconArrowRight size={15} />
+              </a>
+              <Link
+                href="/challenges"
+                className="inline-flex h-11 items-center rounded-[6px] border border-[var(--ll-border)] bg-[var(--ll-surface)] px-5 text-[14px] font-medium text-[var(--ll-text)] transition-colors duration-150 hover:border-[var(--ll-outline)] hover:bg-[var(--ll-muted)]"
+              >
+                Jelajahi 40 soal
+              </Link>
+            </div>
+
+            <p className="mt-4 text-[12.5px] text-[var(--ll-text-secondary)]">
+              Gratis digunakan · JavaScript ·{" "}
+              <a
+                href="#quick-challenge"
+                className="font-medium text-[var(--ll-text)] underline underline-offset-4 hover:text-[var(--ll-text-secondary)]"
+              >
+                Coba latihan cepat di bawah
+              </a>
+            </p>
+          </div>
+
+          <div className="lg:col-span-7">
+            <HeroWorkspacePreview />
+          </div>
+        </div>
+      </section>
+
+      {/* 2. Verified Product Facts */}
+      <section
+        aria-label="Fakta produk terverifikasi"
+        className="mx-auto max-w-[1360px] px-6 lg:px-10"
+      >
+        <dl className="grid grid-cols-2 gap-x-6 gap-y-5 border-y border-[var(--ll-border)] py-6 lg:grid-cols-4">
+          {PRODUCT_FACTS.map((fact) => (
+            <div key={fact.value} className="space-y-1">
+              <dt className="font-mono text-[20px] leading-none font-semibold tracking-tight text-[var(--ll-text)] sm:text-[22px]">
+                {fact.value}
+              </dt>
+              <dd className="pt-1 text-[13px] font-medium text-[var(--ll-text)]">
+                {fact.label}
+              </dd>
+              <dd className="text-[12px] leading-[1.5] text-[var(--ll-text-secondary)]">
+                {fact.detail}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+
+      {/* 3. Main Learning Categories & Benefits */}
+      <section className="mx-auto max-w-[1360px] px-6 py-16 lg:px-10 lg:py-20">
+        <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-start">
+          <div className="lg:sticky lg:top-24 lg:col-span-4">
+            <p className="text-[12.5px] font-medium text-[var(--ll-text-secondary)]">
+              Fokus latihan LogicLab
+            </p>
+            <h2 className="mt-2 text-[28px] leading-[1.15] font-semibold tracking-[-0.02em] text-[var(--ll-text)] sm:text-[34px]">
+              Dibangun untuk menutup celah dari tutorial ke interview teknis.
+            </h2>
+            <p className="mt-3 text-[14.5px] leading-[1.6] text-[var(--ll-text-secondary)]">
+              Setiap sesi berakhir dengan satu langkah berikutnya yang jelas dan
+              bukti penyelesaian nyata—bukan angka kesiapan fiktif.
+            </p>
+            <Link
+              href="/about"
+              className="mt-5 inline-flex items-center gap-1.5 text-[13.5px] font-medium text-[var(--ll-text)] underline underline-offset-4 hover:text-[var(--ll-text-secondary)]"
+            >
+              <span>Baca filosofi belajar kami</span>
+              <IconArrowRight size={14} />
+            </Link>
+          </div>
+
+          <ol className="divide-y divide-[var(--ll-border)] border-y border-[var(--ll-border)] lg:col-span-8">
+            {LEARNING_CATEGORIES.map((item) => (
+              <li
+                key={item.number}
+                className="grid grid-cols-1 gap-3 py-6 sm:grid-cols-12"
+              >
+                <span className="font-mono text-[12.5px] text-[var(--ll-text-secondary)] sm:col-span-1">
+                  {item.number}
                 </span>
-                <span className="font-mono text-[13px] text-[var(--ll-text-secondary)] md:col-span-2">
-                  {row.days}
-                </span>
-                <h3 className="text-[16px] font-semibold md:col-span-3">
-                  {row.topic}
-                </h3>
-                <p className="text-[14px] leading-[1.55] text-[var(--ll-text-secondary)] md:col-span-6">
-                  {row.outcome}
-                </p>
+                <div className="sm:col-span-11">
+                  <div className="flex flex-wrap items-baseline justify-between gap-2">
+                    <h3 className="text-[17px] font-semibold tracking-tight text-[var(--ll-text)]">
+                      {item.title}
+                    </h3>
+                    <Link
+                      href={item.href}
+                      className="inline-flex items-center gap-1 text-[13px] font-medium text-[var(--ll-text)] underline underline-offset-4 hover:text-[var(--ll-text-secondary)]"
+                    >
+                      <span>{item.linkLabel}</span>
+                      <IconArrowRight size={13} />
+                    </Link>
+                  </div>
+                  <p className="mt-1.5 text-[13.5px] text-[var(--ll-text-secondary)]">
+                    {item.problem}
+                  </p>
+                  <p className="mt-2 border-l-2 border-[var(--ll-primary)] pl-3 text-[13.5px] leading-[1.55] text-[var(--ll-text)]">
+                    {item.outcome}
+                  </p>
+                </div>
               </li>
             ))}
           </ol>
-        </section>
-
-        {/* Honest read-only FizzBuzz preview */}
-        <section
-          id="contoh-soal"
-          className="mx-auto max-w-[1320px] border-t border-[var(--ll-border)] px-6 py-20 md:px-12"
-        >
-          <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
-            <div className="lg:col-span-5">
-              <p className="font-mono text-[12px] text-[var(--ll-text-secondary)]">
-                CONTOH SOAL · PRATINJAU BACA-SAJA
-              </p>
-              <h2 className="mt-2 text-[28px] leading-[1.2] font-semibold tracking-tight">
-                FizzBuzz
-              </h2>
-              <p className="mt-1 text-[13px] text-[var(--ll-text-secondary)]">
-                Dasar · Estimasi 10 menit · JavaScript
-              </p>
-              <p className="mt-4 text-[14px] leading-[1.6] text-[var(--ll-text)]">
-                Tulis fungsi{" "}
-                <code className="rounded bg-[var(--ll-muted)] px-1.5 py-0.5 font-mono text-[13px]">
-                  fizzBuzz(n)
-                </code>{" "}
-                yang mengembalikan array berisi{" "}
-                <code className="font-mono">n</code> string untuk angka{" "}
-                <code className="font-mono">1..n</code>: &ldquo;FizzBuzz&rdquo;
-                jika habis dibagi 3 dan 5, &ldquo;Fizz&rdquo; jika hanya 3,
-                &ldquo;Buzz&rdquo; jika hanya 5, selain itu angka desimalnya.
-              </p>
-              <p className="mt-3 text-[13px] text-[var(--ll-text-secondary)]">
-                Batasan: 0 ≤ n ≤ 1000, bilangan bulat.
-              </p>
-              <a
-                href={`${APP_URL}/register`}
-                className="mt-6 inline-block rounded-[6px] bg-[var(--ll-primary)] px-5 py-2.5 text-[14px] font-medium text-[var(--ll-primary-fg)] hover:bg-black"
-              >
-                Kerjakan di workspace →
-              </a>
-            </div>
-
-            <div className="space-y-4 lg:col-span-7">
-              <div className="rounded-[10px] border border-[var(--ll-border)] bg-[var(--ll-surface)] p-5">
-                <p className="text-[12px] font-medium text-[var(--ll-text-secondary)]">
-                  Contoh input & output publik
-                </p>
-                <div className="mt-3 space-y-2.5 font-mono text-[13px]">
-                  <div className="rounded bg-[var(--ll-canvas)] p-3">
-                    <p>Input: n = 5</p>
-                    <p className="mt-1 text-[var(--ll-success)]">
-                      Output: [&quot;1&quot;, &quot;2&quot;, &quot;Fizz&quot;,
-                      &quot;4&quot;, &quot;Buzz&quot;]
-                    </p>
-                  </div>
-                  <div className="rounded bg-[var(--ll-canvas)] p-3">
-                    <p>Input: n = 0</p>
-                    <p className="mt-1 text-[var(--ll-success)]">Output: []</p>
-                  </div>
-                </div>
-              </div>
-
-              <div className="rounded-[10px] bg-[var(--ll-editor-canvas)] p-5 font-mono text-[13px] text-[var(--ll-editor-text)]">
-                <p className="text-[11px] text-[var(--ll-editor-secondary)]">
-                  Starter code (pratinjau baca-saja)
-                </p>
-                <pre className="mt-2 overflow-x-auto leading-[1.6]">
-{`function fizzBuzz(n) {
-    // Tulis solusi kamu di ruang latihan setelah masuk
-    return [];
-}`}
-                </pre>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Final CTA */}
-        <section className="mx-auto max-w-[1320px] border-t border-[var(--ll-border)] px-6 py-20 md:px-12">
-          <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
-            <div>
-              <h2 className="text-[28px] leading-[1.2] font-medium tracking-tight md:text-[36px]">
-                Mulai dari satu soal hari ini.
-              </h2>
-              <p className="mt-2 text-[14px] text-[var(--ll-text-secondary)]">
-                MVP privat gratis untuk persiapan technical interview 2027.
-              </p>
-            </div>
-            <div className="flex items-center gap-4">
-              <a
-                href={`${APP_URL}/login`}
-                className="rounded-[6px] border border-[var(--ll-outline)] px-5 py-2.5 text-[14px] font-medium hover:bg-[var(--ll-muted)]"
-              >
-                Masuk
-              </a>
-              <a
-                href={`${APP_URL}/register`}
-                className="rounded-[6px] bg-[var(--ll-primary)] px-5 py-2.5 text-[14px] font-medium text-[var(--ll-primary-fg)] hover:bg-black"
-              >
-                Buat akun
-              </a>
-            </div>
-          </div>
-        </section>
-      </main>
-
-      <footer className="border-t border-[var(--ll-border)]">
-        <div className="mx-auto flex max-w-[1320px] flex-wrap items-center justify-between gap-4 px-6 py-8 text-[12px] text-[var(--ll-text-secondary)] md:px-12">
-          <span>LogicLab · Think first. Code better.</span>
-          <span>
-            Kode latihan bersifat privat secara default. Tidak ada klaim jaminan
-            lolos rekrutmen perusahaan tertentu.
-          </span>
         </div>
-      </footer>
-    </div>
+      </section>
+
+      {/* 4. Interactive Quick Challenge (Deterministic Code Tracing & Reasoning) */}
+      <section
+        id="quick-challenge"
+        className="scroll-mt-16 border-t border-[var(--ll-border)] bg-[var(--ll-surface)]"
+      >
+        <div className="mx-auto max-w-[1360px] px-6 py-16 lg:px-10 lg:py-20">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div className="max-w-2xl">
+              <p className="text-[12.5px] font-medium text-[var(--ll-text-secondary)]">
+                Quick Challenge · Coba langsung tanpa daftar
+              </p>
+              <h2 className="mt-2 text-[28px] leading-[1.15] font-semibold tracking-[-0.02em] text-[var(--ll-text)] sm:text-[34px]">
+                Uji ketelitian membaca kode dan kasus batas dalam 2 menit.
+              </h2>
+            </div>
+            <Link
+              href="/challenges"
+              className="inline-flex items-center gap-1.5 text-[13.5px] font-medium text-[var(--ll-text)] underline underline-offset-4 hover:text-[var(--ll-text-secondary)]"
+            >
+              <span>Buka direktori 40 soal</span>
+              <IconArrowRight size={14} />
+            </Link>
+          </div>
+
+          <QuickChallenge />
+        </div>
+      </section>
+
+      {/* 5. Curriculum & Interview Preparation Previews */}
+      <section className="border-t border-[var(--ll-border)]">
+        <div className="mx-auto max-w-[1360px] px-6 py-16 lg:px-10 lg:py-20">
+          <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
+            {/* Left: Curriculum Roadmap Preview */}
+            <div className="flex flex-col justify-between rounded-[10px] border border-[var(--ll-border)] bg-[var(--ll-surface)] p-6 lg:col-span-7 lg:p-8">
+              <div>
+                <p className="text-[12.5px] font-medium text-[var(--ll-text-secondary)]">
+                  Jalur kurikulum 90 hari
+                </p>
+                <h2 className="mt-2 text-[24px] leading-[1.2] font-semibold tracking-[-0.02em] text-[var(--ll-text)] sm:text-[28px]">
+                  Lima tahap berurutan dari fondasi hingga simulasi.
+                </h2>
+                <p className="mt-2.5 text-[14px] leading-[1.6] text-[var(--ll-text-secondary)]">
+                  Prasyarat topik membantu menjaga urutan belajar, tanpa
+                  mengunci paksa jika kamu ingin melompat ke bab tertentu.
+                </p>
+
+                <ol className="mt-6 divide-y divide-[var(--ll-border)] border-y border-[var(--ll-border)]">
+                  {CURRICULUM_STAGES.map((stage) => (
+                    <li
+                      key={stage.number}
+                      className="flex items-baseline justify-between gap-4 py-3 text-[13.5px]"
+                    >
+                      <div className="flex min-w-0 items-baseline gap-3">
+                        <span className="font-mono text-[12px] text-[var(--ll-text-secondary)]">
+                          {stage.number}
+                        </span>
+                        <span className="truncate font-medium text-[var(--ll-text)]">
+                          {stage.title}
+                        </span>
+                      </div>
+                      <span className="shrink-0 font-mono text-[12px] text-[var(--ll-text-secondary)]">
+                        {stage.days} · {stage.challengeCountLabel}
+                      </span>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+
+              <div className="mt-6 flex flex-wrap items-center justify-between gap-3 pt-1">
+                <Link
+                  href="/curriculum"
+                  className="inline-flex h-10 items-center gap-2 rounded-[6px] border border-[var(--ll-border)] bg-[var(--ll-canvas)] px-4 text-[13.5px] font-medium text-[var(--ll-text)] transition-colors duration-150 hover:border-[var(--ll-outline)] hover:bg-[var(--ll-muted)]"
+                >
+                  <span>Lihat kurikulum lengkap</span>
+                  <IconArrowRight size={14} />
+                </Link>
+                <span className="text-[12px] text-[var(--ll-text-secondary)]">
+                  Review otomatis 1 · 3 · 7 · 14 · 30 hari
+                </span>
+              </div>
+            </div>
+
+            {/* Right: Interview Preparation & Foundation Pack Preview */}
+            <div className="flex flex-col justify-between rounded-[10px] border border-[var(--ll-border)] bg-[var(--ll-muted)]/60 p-6 lg:col-span-5 lg:p-8">
+              <div>
+                <p className="text-[12.5px] font-medium text-[var(--ll-text-secondary)]">
+                  Persiapan interview teknis
+                </p>
+                <h2 className="mt-2 text-[24px] leading-[1.2] font-semibold tracking-[-0.02em] text-[var(--ll-text)] sm:text-[28px]">
+                  Simulasi waktu nyata tanpa hint.
+                </h2>
+                <p className="mt-2.5 text-[14px] leading-[1.6] text-[var(--ll-text-secondary)]">
+                  Latih ritme pengerjaan tes teknis melalui paket simulasi
+                  internal LogicLab yang dikendalikan timer server.
+                </p>
+
+                <div className="mt-6 rounded-[8px] border border-[var(--ll-border)] bg-[var(--ll-surface)] p-4">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <p className="text-[14.5px] font-semibold text-[var(--ll-text)]">
+                      Foundation Coding Assessment
+                    </p>
+                    <span className="font-mono text-[11.5px] text-[var(--ll-success)]">
+                      Aktif
+                    </span>
+                  </div>
+                  <p className="mt-1 text-[12.5px] text-[var(--ll-text-secondary)]">
+                    30 menit · 4 soal (3 fungsi + 1 debugging) · JavaScript
+                  </p>
+                  <ul className="mt-3 space-y-2 border-t border-[var(--ll-border)] pt-3 text-[12.5px] text-[var(--ll-text-secondary)]">
+                    <li className="flex items-center gap-2">
+                      <IconTimer
+                        size={14}
+                        className="shrink-0 text-[var(--ll-text)]"
+                      />
+                      <span>Batas waktu server, kumpul otomatis saat habis</span>
+                    </li>
+                    <li className="flex items-center gap-2">
+                      <IconLock
+                        size={14}
+                        className="shrink-0 text-[var(--ll-text)]"
+                      />
+                      <span>Hint &amp; editorial terkunci selama sesi</span>
+                    </li>
+                  </ul>
+                </div>
+
+                <p className="mt-4 text-[12.5px] leading-[1.55] text-[var(--ll-text-secondary)]">
+                  Paket lanjutan seperti SQL Assessment, Junior Backend, dan
+                  Mock Live Coding dijadwalkan bertahap setelah lingkungan
+                  eksekusinya tervalidasi.
+                </p>
+              </div>
+
+              <div className="mt-6 flex flex-wrap items-center gap-3">
+                <Link
+                  href="/interview"
+                  className="inline-flex h-10 items-center gap-2 rounded-[6px] bg-[var(--ll-primary)] px-4 text-[13.5px] font-medium text-[var(--ll-primary-fg)] transition-colors duration-150 hover:bg-black"
+                >
+                  <span>Pelajari persiapan interview</span>
+                  <IconArrowRight size={14} />
+                </Link>
+                <Link
+                  href="/guides"
+                  className="text-[13px] font-medium text-[var(--ll-text)] underline underline-offset-4 hover:text-[var(--ll-text-secondary)]"
+                >
+                  Panduan interview
+                </Link>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 6. Dark Editorial Closing CTA (Footer rendered by SiteShell) */}
+      <ClosingCta />
+    </SiteShell>
   );
 }

@@ -1,6 +1,7 @@
 import { Link, router, usePage } from '@inertiajs/react';
 import { type ComponentType, type ReactNode, useState } from 'react';
 
+import { BrandLogo } from '@/components/BrandLogo';
 import {
     IconActivity,
     IconBarChart3,
@@ -89,12 +90,10 @@ export function AppShell({ title, children, fullBleed = false }: AppShellProps) 
                 <div className="flex h-14 items-center justify-between border-b border-[var(--ll-border)] px-3.5">
                     <Link
                         href="/app"
-                        className="flex min-w-0 items-center gap-2.5 rounded-[6px] py-1 text-[14px] font-semibold tracking-tight text-[var(--ll-text)]"
+                        aria-label="LogicLab — Beranda latihan"
+                        className="flex min-w-0 items-center rounded-[6px] py-1"
                     >
-                        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[6px] bg-[var(--ll-primary)] font-mono text-[11px] font-medium tracking-tighter text-[var(--ll-primary-fg)]">
-                            LL
-                        </span>
-                        {!collapsed && <span className="truncate">LogicLab</span>}
+                        <BrandLogo size={28} showWordmark={!collapsed} />
                     </Link>
                     {!collapsed && (
                         <button
@@ -300,6 +299,9 @@ export function AppShell({ title, children, fullBleed = false }: AppShellProps) 
                         >
                             {mobileMenuOpen ? <IconX size={16} /> : <IconMenu size={16} />}
                         </button>
+                        <Link href="/app" aria-label="LogicLab" className="inline-flex shrink-0 items-center md:hidden">
+                            <BrandLogo size={24} showWordmark={false} />
+                        </Link>
                         <span className="truncate text-[14px] font-medium text-[var(--ll-text)]">
                             {title ?? 'LogicLab'}
                         </span>
@@ -311,10 +313,7 @@ export function AppShell({ title, children, fullBleed = false }: AppShellProps) 
                                 className="hidden items-center gap-1.5 rounded-[6px] border border-[var(--ll-border)] bg-[var(--ll-muted)] px-2.5 py-1 text-[12px] text-[var(--ll-warning)] sm:inline-flex"
                                 title="Layanan eksekusi kode sedang tidak tersedia sementara"
                             >
-                                <span
-                                    aria-hidden="true"
-                                    className="h-1.5 w-1.5 rounded-full bg-[var(--ll-warning)]"
-                                />
+                                <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-[var(--ll-warning)]" />
                                 Eksekusi offline
                             </span>
                         )}
@@ -424,9 +423,7 @@ export function AppShell({ title, children, fullBleed = false }: AppShellProps) 
                 )}
 
                 <main
-                    className={
-                        fullBleed ? 'flex-1' : 'mx-auto w-full max-w-[1360px] flex-1 px-6 py-6 lg:px-8 lg:py-8'
-                    }
+                    className={fullBleed ? 'flex-1' : 'mx-auto w-full max-w-[1360px] flex-1 px-6 py-6 lg:px-8 lg:py-8'}
                 >
                     {children}
                 </main>

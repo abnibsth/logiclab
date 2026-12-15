@@ -10,6 +10,7 @@ use crate::models::{
     TestCase, Topic, User, UserChallengeProgress,
 };
 use crate::services::assessment::is_version_locked_by_active_assessment;
+use crate::services::curriculum::{difficulty_rank, format_relative_time_id, load_ordered_curriculum};
 
 const CHALLENGES_PER_PAGE: usize = 15;
 
@@ -72,86 +73,23 @@ struct WorkspaceSubmissionSummary {
     created_label: String,
 }
 
-struct TopicMeta {
-    slug: String,
-    name: String,
-    display_order: i32,
-    prerequisite_names: Vec<String>,
-}
-
 pub async fn index(
     Authenticated(user): Authenticated<User>,
     Query(filters): Query<ChallengeFilters>,
 ) -> laravel::Result<Page> {
-    let challenges = Challenge::query()
-        .filter(Challenge::archived_at.is_null())
-        .order_by(Challenge::id)
-        .get()
-        .await?;
-    let challenge_by_id: HashMap<u64, Challenge> = challenges.into_iter().map(|c| (c.id, c)).collect();
+    let curriculum = load_ordered_curriculum().await?;
+    let now_ts = laravel::now().timestamp();
 
-    let published = ChallengeVersion::query()
-        .filter(ChallengeVersion::status.eq("published"))
-        .order_by(ChallengeVersion::challenge_id)
-        .order_by(ChallengeVersion::version.desc())
-        .get()
-        .await?;
-
-    let mut latest_by_challenge: HashMap<u64, ChallengeVersion> = HashMap::new();
-    for version in published {
-        latest_by_challenge.entry(version.challenge_id).or_insert(version);
-    }
-
-    let topics = Topic::query().order_by(Topic::display_order).get().await?;
-    let topic_name_by_slug: HashMap<String, String> = topics
+    let topic_options: Vec<TopicOption> = curriculum
+        .topics
         .iter()
-        .map(|t| (t.slug.clone(), t.name.clone()))
+        .map(|t| TopicOption {
+            slug: t.slug.clone(),
+            name: t.name.clone(),
+            display_order: t.display_order,
+            prerequisites: t.prerequisite_names.clone(),
+        })
         .collect();
-
-    let mut topic_options: Vec<TopicOption> = Vec::with_capacity(topics.len());
-    let mut topic_by_id: HashMap<u64, TopicMeta> = HashMap::with_capacity(topics.len());
-    for topic in topics {
-        let prerequisite_names: Vec<String> = topic
-            .prerequisites
-            .as_array()
-            .map(|arr| {
-                arr.iter()
-                    .filter_map(Value::as_str)
-                    .map(|slug| {
-                        topic_name_by_slug
-                            .get(slug)
-                            .cloned()
-                            .unwrap_or_else(|| slug.to_owned())
-                    })
-                    .collect()
-            })
-            .unwrap_or_default();
-
-        topic_options.push(TopicOption {
-            slug: topic.slug.clone(),
-            name: topic.name.clone(),
-            display_order: topic.display_order,
-            prerequisites: prerequisite_names.clone(),
-        });
-
-        topic_by_id.insert(
-            topic.id,
-            TopicMeta {
-                slug: topic.slug,
-                name: topic.name,
-                display_order: topic.display_order,
-                prerequisite_names,
-            },
-        );
-    }
-
-    let challenge_topics = ChallengeTopic::all().await?;
-    let mut topic_id_by_version: HashMap<u64, u64> = HashMap::new();
-    for ct in challenge_topics {
-        if topic_by_id.contains_key(&ct.topic_id) {
-            topic_id_by_version.entry(ct.challenge_version_id).or_insert(ct.topic_id);
-        }
-    }
 
     let progress_rows = UserChallengeProgress::query()
         .filter(UserChallengeProgress::user_id.eq(user.id))
@@ -184,32 +122,16 @@ pub async fn index(
         .into_iter()
         .collect();
 
-    // Build canonical list ordered by curriculum sequence (topic order -> difficulty -> challenge ID)
-    // so challenge numbers remain stable regardless of active filters or sorting.
-    let mut canonical: Vec<(u64, ChallengeListItem)> = latest_by_challenge
-        .into_values()
-        .filter_map(|version| {
-            let challenge = challenge_by_id.get(&version.challenge_id)?;
-            let topic_meta = topic_id_by_version
-                .get(&version.id)
-                .and_then(|tid| topic_by_id.get(tid));
-
-            let (topic_slug, topic_name, topic_order, topic_prerequisites) = match topic_meta {
-                Some(meta) => (
-                    meta.slug.clone(),
-                    meta.name.clone(),
-                    meta.display_order,
-                    meta.prerequisite_names.clone(),
-                ),
-                None => ("general".to_owned(), "Umum".to_owned(), 999, Vec::new()),
-            };
-
-            let progress = progress_by_challenge.get(&challenge.id);
-            let draft = draft_by_version.get(&version.id);
+    let mut all_items: Vec<ChallengeListItem> = curriculum
+        .items
+        .into_iter()
+        .map(|entry| {
+            let progress = progress_by_challenge.get(&entry.challenge.id);
+            let draft = draft_by_version.get(&entry.version.id);
             let has_draft = draft.is_some();
-            let draft_updated_label = draft.map(|d| d.updated_at.compact_for_humans());
+            let draft_updated_label = draft.map(|d| format_relative_time_id(d.updated_at, now_ts));
 
-            let status = if reviewed_versions.contains(&version.id) {
+            let status = if reviewed_versions.contains(&entry.version.id) {
                 "reviewed"
             } else if progress.is_some_and(|p| p.first_accepted_at.is_some()) {
                 "solved"
@@ -222,42 +144,23 @@ pub async fn index(
             let independent_solve =
                 progress.is_some_and(|p| p.first_accepted_at.is_some() && p.independent_first_solve);
 
-            Some((
-                challenge.id,
-                ChallengeListItem {
-                    number: 0,
-                    slug: challenge.slug.clone(),
-                    title: version.title,
-                    topic_slug,
-                    topic_name,
-                    topic_order,
-                    topic_prerequisites,
-                    difficulty: version.difficulty,
-                    kind: version.kind,
-                    estimated_minutes: version.estimated_minutes,
-                    status: status.to_owned(),
-                    has_draft,
-                    draft_updated_label,
-                    independent_solve,
-                    bookmarked: bookmarked_versions.contains(&version.id),
-                },
-            ))
-        })
-        .collect();
-
-    canonical.sort_by(|(a_id, a), (b_id, b)| {
-        a.topic_order
-            .cmp(&b.topic_order)
-            .then_with(|| difficulty_order(&a.difficulty).cmp(&difficulty_order(&b.difficulty)))
-            .then_with(|| a_id.cmp(b_id))
-    });
-
-    let mut all_items: Vec<ChallengeListItem> = canonical
-        .into_iter()
-        .enumerate()
-        .map(|(idx, (_, mut item))| {
-            item.number = idx + 1;
-            item
+            ChallengeListItem {
+                number: entry.number,
+                slug: entry.challenge.slug,
+                title: entry.version.title,
+                topic_slug: entry.topic.slug,
+                topic_name: entry.topic.name,
+                topic_order: entry.topic.display_order,
+                topic_prerequisites: entry.topic.prerequisite_names,
+                difficulty: entry.version.difficulty,
+                kind: entry.version.kind,
+                estimated_minutes: entry.version.estimated_minutes,
+                status: status.to_owned(),
+                has_draft,
+                draft_updated_label,
+                independent_solve,
+                bookmarked: bookmarked_versions.contains(&entry.version.id),
+            }
         })
         .collect();
 
@@ -271,7 +174,7 @@ pub async fn index(
     let global_in_progress = all_items.iter().filter(|item| item.status == "in_progress").count();
     let global_not_started = all_items.iter().filter(|item| item.status == "not_started").count();
 
-    // Filter by search, topic, and difficulty first so status tab counts reflect current search/topic/difficulty.
+    // Filter by search, topic, and difficulty first so status tab counts match current scope.
     let query_lower = filters.q.trim().to_lowercase();
     let topic_filter = filters.topic.as_deref().unwrap_or("");
     let diff_filter = filters.difficulty.as_deref().unwrap_or("");
@@ -308,7 +211,6 @@ pub async fn index(
         .filter(|i| i.status == "solved" || i.status == "reviewed")
         .count();
 
-    // Normalize status filter so legacy query values still work cleanly.
     let normalized_status = match filters.status.as_deref().unwrap_or("") {
         "attempted" | "in_progress" => "in_progress",
         "completed" => "completed",
@@ -329,8 +231,8 @@ pub async fn index(
     match sort_key {
         "difficulty" => {
             all_items.sort_by(|a, b| {
-                difficulty_order(&a.difficulty)
-                    .cmp(&difficulty_order(&b.difficulty))
+                difficulty_rank(&a.difficulty)
+                    .cmp(&difficulty_rank(&b.difficulty))
                     .then_with(|| a.number.cmp(&b.number))
             });
         }
@@ -349,7 +251,6 @@ pub async fn index(
             });
         }
         _ => {
-            // Preserve canonical recommended curriculum order (prerequisites -> topic order -> difficulty -> ID).
             all_items.sort_by_key(|item| item.number);
         }
     }
@@ -408,6 +309,8 @@ pub async fn index(
 }
 
 pub async fn show(Authenticated(user): Authenticated<User>, Params(slug): Params<String>) -> laravel::Result<Page> {
+    let now_ts = laravel::now().timestamp();
+
     let challenge = Challenge::query()
         .filter(Challenge::slug.eq(&slug) & Challenge::archived_at.is_null())
         .first_or_fail()
@@ -529,7 +432,7 @@ pub async fn show(Authenticated(user): Authenticated<User>, Params(slug): Params
             passed_count: s.passed_count,
             total_count: s.total_count,
             runtime_ms: s.runtime_ms,
-            created_label: s.created_at.compact_for_humans(),
+            created_label: format_relative_time_id(s.created_at, now_ts),
         })
         .collect();
 
@@ -577,16 +480,6 @@ pub async fn show(Authenticated(user): Authenticated<User>, Params(slug): Params
             submissions => submission_rows,
         },
     ))
-}
-
-fn difficulty_order(difficulty: &str) -> u8 {
-    match difficulty {
-        "beginner" => 1,
-        "easy" => 2,
-        "medium" => 3,
-        "hard" => 4,
-        _ => 5,
-    }
 }
 
 fn status_priority(status: &str) -> u8 {

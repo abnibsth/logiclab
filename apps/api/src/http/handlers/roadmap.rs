@@ -4,14 +4,18 @@ use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 use serde::Serialize;
 
-use crate::models::{Challenge, ChallengeTopic, ChallengeVersion, Topic, User, UserChallengeProgress};
+use crate::models::{Draft, ReviewItem, User, UserChallengeProgress};
+use crate::services::curriculum::load_ordered_curriculum;
 
 #[derive(Serialize)]
 struct RoadmapChallenge {
+    number: usize,
     slug: String,
     title: String,
     difficulty: String,
     estimated_minutes: i32,
+    status: String,
+    has_draft: bool,
     solved: bool,
 }
 
@@ -23,104 +27,138 @@ struct RoadmapChapter {
     description: String,
     prerequisites: Vec<String>,
     completed_count: usize,
+    in_progress_count: usize,
     total_count: usize,
     next_slug: Option<String>,
+    next_title: Option<String>,
+    next_number: Option<usize>,
     challenges: Vec<RoadmapChallenge>,
 }
 
 pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<Page> {
-    let topics = Topic::query().order_by(Topic::display_order).get().await?;
-    let topic_name_by_slug: HashMap<String, String> = topics.iter().map(|t| (t.slug.clone(), t.name.clone())).collect();
+    let curriculum = load_ordered_curriculum().await?;
 
-    let challenges = Challenge::query()
-        .filter(Challenge::archived_at.is_null())
+    let progress_rows = UserChallengeProgress::query()
+        .filter(UserChallengeProgress::user_id.eq(user.id))
         .get()
         .await?;
-    let challenge_by_id: HashMap<u64, Challenge> = challenges.into_iter().map(|c| (c.id, c)).collect();
+    let progress_by_challenge: HashMap<u64, UserChallengeProgress> =
+        progress_rows.into_iter().map(|p| (p.challenge_id, p)).collect();
 
-    let versions = ChallengeVersion::query()
-        .filter(ChallengeVersion::status.eq("published"))
-        .order_by(ChallengeVersion::challenge_id)
-        .order_by(ChallengeVersion::version.desc())
+    let draft_rows = Draft::query()
+        .filter(Draft::user_id.eq(user.id))
+        .order_by(Draft::updated_at.desc())
         .get()
         .await?;
+    let latest_draft_version_id = draft_rows.first().map(|d| d.challenge_version_id);
+    let draft_version_ids: HashSet<u64> = draft_rows.into_iter().map(|d| d.challenge_version_id).collect();
 
-    let mut latest_by_challenge: HashMap<u64, ChallengeVersion> = HashMap::new();
-    for v in versions {
-        latest_by_challenge.entry(v.challenge_id).or_insert(v);
-    }
-
-    let version_by_id: HashMap<u64, ChallengeVersion> = latest_by_challenge.into_values().map(|v| (v.id, v)).collect();
-
-    let challenge_topics = ChallengeTopic::all().await?;
-    let mut versions_by_topic: HashMap<u64, Vec<u64>> = HashMap::new();
-    for ct in challenge_topics {
-        if version_by_id.contains_key(&ct.challenge_version_id) {
-            versions_by_topic
-                .entry(ct.topic_id)
-                .or_default()
-                .push(ct.challenge_version_id);
-        }
-    }
-
-    let solved_ids: HashSet<u64> = UserChallengeProgress::query()
-        .filter(UserChallengeProgress::user_id.eq(user.id) & UserChallengeProgress::first_accepted_at.is_not_null())
-        .pluck(UserChallengeProgress::challenge_id)
+    let reviewed_versions: HashSet<u64> = ReviewItem::query()
+        .filter(ReviewItem::user_id.eq(user.id) & ReviewItem::review_count.ge(1))
+        .pluck(ReviewItem::challenge_version_id)
         .await?
         .into_iter()
         .collect();
 
-    let chapters: Vec<RoadmapChapter> = topics
-        .into_iter()
-        .map(|topic| {
-            let prereqs: Vec<String> = topic
-                .prerequisites
-                .as_array()
-                .map(|arr| {
-                    arr.iter()
-                        .filter_map(|v| v.as_str())
-                        .map(|slug| topic_name_by_slug.get(slug).cloned().unwrap_or_else(|| slug.to_owned()))
-                        .collect()
-                })
-                .unwrap_or_default();
+    // Group canonical curriculum items by topic ID while strictly preserving persisted curriculum order.
+    let mut items_by_topic: HashMap<u64, Vec<RoadmapChallenge>> = HashMap::new();
+    let mut draft_chapter_slug: Option<String> = None;
 
-            let mut chapter_challenges: Vec<RoadmapChallenge> = versions_by_topic
-                .get(&topic.id)
-                .cloned()
-                .unwrap_or_default()
-                .into_iter()
-                .filter_map(|vid| {
-                    let version = version_by_id.get(&vid)?;
-                    let challenge = challenge_by_id.get(&version.challenge_id)?;
-                    Some(RoadmapChallenge {
-                        slug: challenge.slug.clone(),
-                        title: version.title.clone(),
-                        difficulty: version.difficulty.clone(),
-                        estimated_minutes: version.estimated_minutes,
-                        solved: solved_ids.contains(&challenge.id),
-                    })
-                })
-                .collect();
+    for entry in &curriculum.items {
+        let progress = progress_by_challenge.get(&entry.challenge.id);
+        let has_draft = draft_version_ids.contains(&entry.version.id);
+        let solved = progress.is_some_and(|p| p.first_accepted_at.is_some());
 
-            chapter_challenges.sort_by(|a, b| a.title.cmp(&b.title));
+        let status = if reviewed_versions.contains(&entry.version.id) {
+            "reviewed"
+        } else if solved {
+            "solved"
+        } else if progress.is_some() || has_draft {
+            "in_progress"
+        } else {
+            "not_started"
+        };
 
-            let completed_count = chapter_challenges.iter().filter(|c| c.solved).count();
-            let total_count = chapter_challenges.len();
-            let next_slug = chapter_challenges.iter().find(|c| !c.solved).map(|c| c.slug.clone());
+        if !solved && latest_draft_version_id == Some(entry.version.id) {
+            draft_chapter_slug = Some(entry.topic.slug.clone());
+        }
 
-            RoadmapChapter {
-                number: topic.display_order,
-                slug: topic.slug,
-                name: topic.name,
-                description: topic.description,
-                prerequisites: prereqs,
-                completed_count,
-                total_count,
-                next_slug,
-                challenges: chapter_challenges,
-            }
+        items_by_topic
+            .entry(entry.topic.id)
+            .or_default()
+            .push(RoadmapChallenge {
+                number: entry.number,
+                slug: entry.challenge.slug.clone(),
+                title: entry.version.title.clone(),
+                difficulty: entry.version.difficulty.clone(),
+                estimated_minutes: entry.version.estimated_minutes,
+                status: status.to_owned(),
+                has_draft,
+                solved,
+            });
+    }
+
+    let mut chapters: Vec<RoadmapChapter> = Vec::with_capacity(curriculum.topics.len());
+    let mut total_challenges = 0usize;
+    let mut completed_challenges = 0usize;
+    let mut in_progress_challenges = 0usize;
+    let mut completed_chapters = 0usize;
+
+    for topic in curriculum.topics {
+        let chapter_challenges = items_by_topic.remove(&topic.id).unwrap_or_default();
+        let total_count = chapter_challenges.len();
+        let completed_count = chapter_challenges.iter().filter(|c| c.solved).count();
+        let in_progress_count = chapter_challenges.iter().filter(|c| c.status == "in_progress").count();
+
+        total_challenges += total_count;
+        completed_challenges += completed_count;
+        in_progress_challenges += in_progress_count;
+        if total_count > 0 && completed_count == total_count {
+            completed_chapters += 1;
+        }
+
+        let next_challenge = chapter_challenges.iter().find(|c| !c.solved);
+
+        chapters.push(RoadmapChapter {
+            number: topic.display_order,
+            slug: topic.slug,
+            name: topic.name,
+            description: topic.description,
+            prerequisites: topic.prerequisite_names,
+            completed_count,
+            in_progress_count,
+            total_count,
+            next_slug: next_challenge.map(|c| c.slug.clone()),
+            next_title: next_challenge.map(|c| c.title.clone()),
+            next_number: next_challenge.map(|c| c.number),
+            challenges: chapter_challenges,
+        });
+    }
+
+    let current_chapter_slug = draft_chapter_slug
+        .or_else(|| {
+            chapters
+                .iter()
+                .find(|ch| ch.total_count > 0 && ch.completed_count < ch.total_count)
+                .map(|ch| ch.slug.clone())
         })
-        .collect();
+        .or_else(|| chapters.first().map(|ch| ch.slug.clone()))
+        .unwrap_or_default();
 
-    Ok(inertia::render("Roadmap/Index", props! { chapters }))
+    let total_chapters = chapters.len();
+
+    Ok(inertia::render(
+        "Roadmap/Index",
+        props! {
+            chapters => chapters,
+            currentChapterSlug => current_chapter_slug,
+            summary => serde_json::json!({
+                "totalChallenges": total_challenges,
+                "completedChallenges": completed_challenges,
+                "inProgressChallenges": in_progress_challenges,
+                "completedChapters": completed_chapters,
+                "totalChapters": total_chapters,
+            }),
+        },
+    ))
 }
